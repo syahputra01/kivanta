@@ -1667,12 +1667,12 @@ async function renderCloudCommunityDetail(){
     html+='<div class="card section"><b>'+escapeHTML(author)+'</b>';
     if(p.content)html+='<p style="white-space:pre-wrap">'+escapeHTML(p.content)+'</p>';
     html+=mediaMarkup+'<div class="tiny">'+kvDateLabel(p.created_at)+'</div>';
-    html+='<div class="post-actions" style="justify-content:flex-start;gap:12px;flex-wrap:wrap"><button class="btn-light" type="button" onclick="toggleCommunityReaction(\''+p.id+'\')">'+(liked?'❤️ Disukai':'♡ Suka')+' · '+postReactions.length+'</button><button class="btn-light" type="button" onclick="document.getElementById(\'community-comments-'+p.id+'\').scrollIntoView({behavior:\'smooth\',block:\'center\'})">💬 Komentar · '+postComments.length+'</button>';
+    html+='<div class="post-actions" style="justify-content:flex-start;gap:12px;flex-wrap:wrap"><button class="btn-light" type="button" data-community-like="'+p.id+'">'+(liked?'❤️ Disukai':'♡ Suka')+' · '+postReactions.length+'</button><button class="btn-light" type="button" data-community-scroll-comments="'+p.id+'">💬 Komentar · '+postComments.length+'</button>';
     if(p.author_id===user.id||manager)html+='<button class="btn-light" type="button" data-delete-community-post="'+p.id+'">'+(p.author_id===user.id?'Hapus':'Hapus kiriman anggota')+'</button>';
     html+='</div><div id="community-comments-'+p.id+'" class="section" style="border-top:1px solid var(--line);padding-top:12px"><b>Komentar</b>';
-    if(postComments.length){postComments.forEach(cm=>{html+='<div class="message" style="align-items:flex-start;margin-top:10px"><div class="grow"><b>'+escapeHTML(profiles[cm.author_id]||'Anggota KIVANTA')+'</b><div style="white-space:pre-wrap">'+escapeHTML(cm.content)+'</div><div class="tiny">'+kvDateLabel(cm.created_at)+'</div></div>';if(cm.author_id===user.id||manager)html+='<button class="btn-light" type="button" onclick="deleteCommunityComment(\''+cm.id+'\')">Hapus</button>';html+='</div>';});}
+    if(postComments.length){postComments.forEach(cm=>{html+='<div class="message" style="align-items:flex-start;margin-top:10px"><div class="grow"><b>'+escapeHTML(profiles[cm.author_id]||'Anggota KIVANTA')+'</b><div style="white-space:pre-wrap">'+escapeHTML(cm.content)+'</div><div class="tiny">'+kvDateLabel(cm.created_at)+'</div></div>';if(cm.author_id===user.id||manager)html+='<button class="btn-light" type="button" data-delete-community-comment="'+cm.id+'">Hapus</button>';html+='</div>';});}
     else html+='<p class="tiny">Belum ada komentar. Jadilah yang pertama berkomentar.</p>';
-    if(me?.status==='active')html+='<form onsubmit="submitCommunityComment(event,\''+p.id+'\')" style="display:flex;gap:8px;margin-top:12px"><input maxlength="2000" required placeholder="Tulis komentar..." aria-label="Tulis komentar" style="min-width:0;flex:1;border:1px solid #dfe6f5;border-radius:22px;padding:11px 14px;background:#fbfcff"><button class="btn" type="submit">Kirim</button></form>';
+    if(me?.status==='active')html+='<form data-community-comment-form="'+p.id+'" style="display:flex;gap:8px;margin-top:12px"><input maxlength="2000" required placeholder="Tulis komentar..." aria-label="Tulis komentar" style="min-width:0;flex:1;border:1px solid #dfe6f5;border-radius:22px;padding:11px 14px;background:#fbfcff"><button class="btn" type="submit">Kirim</button></form>';
     html+='</div></div>';
    });
    target.innerHTML=html+(postsList.length?'':'<div class="mutedbox section">Belum ada diskusi. Jadilah yang pertama berbagi.</div>');
@@ -1703,6 +1703,18 @@ async function submitCommunityComment(event,postId){
 async function deleteCommunityComment(commentId){
  if(!confirm('Hapus komentar ini?'))return;try{const {error}=await kivantaSupabase.from('kivanta_community_comments').delete().eq('id',commentId);if(error)throw error;await renderCloudCommunityDetail();toast('Komentar dihapus.');}catch(e){toast('Komentar tidak dapat dihapus: '+(e.message||'Coba lagi.'));}
 }
+// Event delegation untuk aksi diskusi agar tetap aktif setelah isi komunitas dirender ulang.
+document.addEventListener('click',function(event){
+ const target=event.target instanceof Element?event.target:null;if(!target)return;
+ const like=target.closest('[data-community-like]');if(like){event.preventDefault();toggleCommunityReaction(like.dataset.communityLike);return;}
+ const scroll=target.closest('[data-community-scroll-comments]');if(scroll){event.preventDefault();document.getElementById('community-comments-'+scroll.dataset.communityScrollComments)?.scrollIntoView({behavior:'smooth',block:'center'});return;}
+ const removePost=target.closest('[data-delete-community-post]');if(removePost){event.preventDefault();deleteCloudCommunityPost(removePost.dataset.deleteCommunityPost);return;}
+ const removeComment=target.closest('[data-delete-community-comment]');if(removeComment){event.preventDefault();deleteCommunityComment(removeComment.dataset.deleteCommunityComment);}
+});
+document.addEventListener('submit',function(event){
+ const form=event.target instanceof HTMLFormElement?event.target:null;if(!form||!form.matches('[data-community-comment-form]'))return;
+ event.preventDefault();submitCommunityComment(event,form.dataset.communityCommentForm);
+},true);
 async function uploadCommunityMedia(file,bucket,mediaPath,mimeType){
  const {data:sessionData,error:sessionError}=await kivantaSupabase.auth.getSession();
  if(sessionError)throw sessionError;
