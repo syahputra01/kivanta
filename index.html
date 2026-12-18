@@ -39,6 +39,8 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
 .profile-edit-overlay.open{display:flex}
 .profile-edit-box{width:min(520px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 15px 50px #0003}
 .profile-edit-actions{display:flex;gap:9px;margin-top:16px}.profile-edit-actions button{flex:1;min-height:45px}
+/* Media diskusi komunitas: tampil besar dan responsif */
+.community-discussion-media{display:block;width:100%;height:auto;max-width:100%;max-height:78vh;object-fit:contain;background:#101b3c;border-radius:16px;margin-top:12px}.community-discussion-image{background:#f2f5fb}.community-discussion-video{min-height:280px}@media(max-width:650px){.community-discussion-media{max-height:72vh;border-radius:12px}.community-discussion-video{min-height:220px}}
 @media(max-width:650px){.profile-edit-overlay{padding:12px}.profile-edit-box{padding:17px}}
 
 .market-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px;border-radius:22px;background:linear-gradient(115deg,#e5f5ff,#ece8ff 58%,#f6eaff);border:1px solid #e1e8fb;margin:2px 0 16px}.market-head h1{margin:3px 0 7px}.market-head .sub{max-width:620px;font-size:13px}.market-kicker{font-size:10px;font-weight:900;letter-spacing:1.2px;color:#4267b4;margin:0}.market-head-icon{width:68px;height:68px;flex:none;border-radius:21px;background:#ffffffb8;display:grid;place-items:center;font-size:35px}.market-search-wrap{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #e1e8f5;border-radius:15px;padding:7px 8px 7px 14px;box-shadow:var(--shadow)}.market-search-wrap>span{font-size:25px;color:#7583a0}.market-search-wrap input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:9px 2px;color:var(--ink)}.market-search-wrap button{border:0;border-radius:11px;padding:10px 17px;background:linear-gradient(105deg,#1688f7,#6b31ed);color:#fff;font-weight:800}.market-notice{display:grid;gap:3px;margin:15px 0 20px;padding:13px 15px;border-radius:14px;background:#f0f6ff;border:1px solid #e0eafe;color:#4d5d7c;font-size:12px}.market-notice b{color:#1b4f9f;font-size:13px}.market-section-title{margin:20px 0 12px}.market-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.market-category{display:flex;align-items:center;gap:10px;min-width:0;text-align:left;padding:13px 11px;border:1px solid #e5eaf5;border-radius:15px;background:#fff;color:var(--ink);box-shadow:0 4px 15px #263c7308}.market-category span{width:39px;height:39px;flex:none;border-radius:12px;display:grid;place-items:center;background:#f0f4ff;font-size:22px}.market-category b{font-size:12px;line-height:1.25}.market-category.selected{border-color:#8bb7ff;background:#f0f6ff;box-shadow:0 0 0 2px #dceaff}.market-empty{text-align:center;padding:28px 18px;margin-top:4px}.market-empty-icon{width:62px;height:62px;border-radius:20px;margin:0 auto 10px;display:grid;place-items:center;background:#f0f4ff;font-size:30px}.market-empty h3{margin:5px 0}.market-empty p{font-size:13px;color:var(--muted);max-width:440px;margin:7px auto 12px}.market-sell-strip{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;margin-top:15px;border-radius:17px;background:linear-gradient(110deg,#eaf8f4,#edf2ff);border:1px solid #e0eee9}.market-sell-strip b{font-size:14px}.market-sell-strip p{font-size:12px;color:var(--muted);margin:4px 0 0}.market-sell-strip>span{font-size:30px}
@@ -241,6 +243,7 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
 </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script>
 <script>
 // Koneksi autentikasi KIVANTA melalui Supabase. Kunci publishable aman untuk frontend; jangan pernah menaruh service_role di HTML.
 const KIVANTA_SUPABASE_URL='https://rvwnjkqdmojgbxynapst.supabase.co';
@@ -1643,7 +1646,7 @@ async function renderCloudCommunityDetail(){
  try{
   if(activeCommunityDetailTab==='discussion'){
    const {data,error}=await kivantaSupabase.from('kivanta_community_posts').select('id,author_id,content,media_path,media_type,created_at').eq('community_id',id).order('created_at',{ascending:false}).limit(50);if(error)throw error;
-   target.innerHTML=`<div class="card"><h3>Diskusi ${escapeHTML(c.name)}</h3><p class="sub">${escapeHTML(c.description||'')}</p>${me?.status==='active'?'<form id="communityPostForm"><div class="field"><label>Tulis diskusi atau keterangan (opsional)</label><textarea id="communityPostText" maxlength="5000" placeholder="Bagikan cerita, pertanyaan, atau keterangan media..."></textarea></div><div class="field"><label for="communityPostMedia">Tambahkan gambar atau video (opsional)</label><input id="communityPostMedia" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/ogg" style="width:100%;padding:12px;border:1px solid #dfe6f5;border-radius:12px;background:#fbfcff"><div class="tiny">Gambar JPG, PNG, WebP maksimal 5 MB. Video MP4, WebM, MOV, atau OGG maksimal 50 MB. Satu media per diskusi.</div></div><button class="btn" type="submit">Kirim Diskusi</button></form>':'<div class="mutedbox">Bergabunglah untuk ikut berdiskusi.</div>'}</div>`+((data||[]).map(p=>{const mediaUrl=p.media_path?kivantaSupabase.storage.from(p.media_type==='video'?'post-videos':'post-images').getPublicUrl(p.media_path).data.publicUrl:'';const mediaMarkup=mediaUrl?(p.media_type==='video'?`<video controls playsinline preload="metadata" src="${escapeHTML(mediaUrl)}" style="width:100%;max-height:420px;background:#101b3c;border-radius:14px;margin-top:10px"></video>`:`<img src="${escapeHTML(mediaUrl)}" alt="Gambar diskusi" loading="lazy" style="display:block;width:100%;max-height:520px;object-fit:contain;background:#f2f5fb;border-radius:14px;margin-top:10px">`):'';return `<div class="card section"><b>Anggota KIVANTA</b>${p.content?`<p style="white-space:pre-wrap">${escapeHTML(p.content)}</p>`:''}${mediaMarkup}<div class="tiny">${kvDateLabel(p.created_at)}</div>${p.author_id===user.id||manager?`<button class="btn-light" data-delete-community-post="${p.id}">Hapus</button>`:''}</div>`;}).join('')||'<div class="mutedbox section">Belum ada diskusi. Jadilah yang pertama berbagi.</div>');
+   target.innerHTML=`<div class="card"><h3>Diskusi ${escapeHTML(c.name)}</h3><p class="sub">${escapeHTML(c.description||'')}</p>${me?.status==='active'?'<form id="communityPostForm"><div class="field"><label>Tulis diskusi atau keterangan (opsional)</label><textarea id="communityPostText" maxlength="5000" placeholder="Bagikan cerita, pertanyaan, atau keterangan media..."></textarea></div><div class="field"><label for="communityPostMedia">Tambahkan gambar atau video (opsional)</label><input id="communityPostMedia" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/ogg" style="width:100%;padding:12px;border:1px solid #dfe6f5;border-radius:12px;background:#fbfcff"><div class="tiny">Gambar JPG, PNG, WebP maksimal 10 MB. Video MP4, WebM, MOV, atau OGG maksimal 50 MB. Satu media per diskusi. Video besar diunggah bertahap agar lebih stabil.</div></div><button class="btn" type="submit">Kirim Diskusi</button></form>':'<div class="mutedbox">Bergabunglah untuk ikut berdiskusi.</div>'}</div>`+((data||[]).map(p=>{const mediaUrl=p.media_path?kivantaSupabase.storage.from(p.media_type==='video'?'post-videos':'post-images').getPublicUrl(p.media_path).data.publicUrl:'';const mediaMarkup=mediaUrl?(p.media_type==='video'?`<video class="community-discussion-media community-discussion-video" controls playsinline preload="metadata" src="${escapeHTML(mediaUrl)}"></video>`:`<img class="community-discussion-media community-discussion-image" src="${escapeHTML(mediaUrl)}" alt="Gambar diskusi" loading="lazy">`):'';return `<div class="card section"><b>Anggota KIVANTA</b>${p.content?`<p style="white-space:pre-wrap">${escapeHTML(p.content)}</p>`:''}${mediaMarkup}<div class="tiny">${kvDateLabel(p.created_at)}</div>${p.author_id===user.id||manager?`<button class="btn-light" data-delete-community-post="${p.id}">Hapus</button>`:''}</div>`;}).join('')||'<div class="mutedbox section">Belum ada diskusi. Jadilah yang pertama berbagi.</div>');
    document.getElementById('communityPostForm')?.addEventListener('submit',createCloudCommunityPost);
   }else if(activeCommunityDetailTab==='members'){
    const rows=kvCloudMemberships.filter(m=>m.community_id===id);target.innerHTML='<div class="card">'+(rows.map(m=>`<div class="message"><div class="avatar">${m.role==='owner'?'★':'👤'}</div><div class="grow"><b>${m.role==='owner'?'Pemilik':m.role==='admin'?'Pengelola':'Anggota'}</b><div class="tiny">${m.status==='pending'?'Menunggu persetujuan':m.status==='rejected'?'Ditolak':'Aktif'}</div></div>${manager&&m.status==='pending'?`<button class="btn-light" data-approve-member="${m.id}">Setujui</button><button class="btn-light" data-reject-member="${m.id}">Tolak</button>`:''}</div>`).join('')||'<p class="tiny">Belum ada anggota.</p>')+'</div>';
@@ -1652,7 +1655,74 @@ async function renderCloudCommunityDetail(){
   }
  }catch(e){target.innerHTML='<div class="mutedbox">Gagal memuat komunitas: '+escapeHTML(e.message||'Coba lagi.')+'</div>';}
 }
-async function createCloudCommunityPost(e){e.preventDefault();const button=e.submitter||document.querySelector('#communityPostForm button[type="submit"]');let mediaPath='',bucket='',mediaType=null;try{const auth=await kvAuthUser();if(!auth)throw new Error('Silakan masuk kembali.');const content=document.getElementById('communityPostText').value.trim();const file=document.getElementById('communityPostMedia')?.files?.[0]||null;if(!content&&!file)throw new Error('Tulis keterangan atau pilih gambar/video.');if(file){const imageTypes=['image/jpeg','image/png','image/webp'],videoTypes=['video/mp4','video/webm','video/quicktime','video/ogg'];mediaType=imageTypes.includes(file.type)?'image':videoTypes.includes(file.type)?'video':null;if(!mediaType)throw new Error('Format file tidak didukung.');const limit=mediaType==='image'?5*1024*1024:50*1024*1024;if(file.size>limit)throw new Error(mediaType==='image'?'Ukuran gambar maksimal 5 MB.':'Ukuran video maksimal 50 MB.');bucket=mediaType==='image'?'post-images':'post-videos';const extMap={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/ogg':'ogv'};mediaPath=auth.id+'/community/'+kvActiveCommunityId+'/'+createLocalUUID()+'.'+extMap[file.type];const {error:uploadError}=await kivantaSupabase.storage.from(bucket).upload(mediaPath,file,{contentType:file.type,cacheControl:'3600',upsert:false});if(uploadError)throw uploadError;}if(button){button.disabled=true;button.textContent='Mengirim...';}const {error}=await kivantaSupabase.from('kivanta_community_posts').insert({community_id:kvActiveCommunityId,author_id:auth.id,content:content||'',media_path:mediaPath||null,media_type:mediaType});if(error)throw error;await renderCloudCommunityDetail();toast('Diskusi berhasil dikirim.');}catch(e){if(mediaPath&&bucket)await kivantaSupabase.storage.from(bucket).remove([mediaPath]).catch(()=>{});toast('Diskusi gagal dikirim: '+(e.message||'Coba lagi.'));}finally{if(button){button.disabled=false;button.textContent='Kirim Diskusi';}}}
+async function uploadCommunityMedia(file,bucket,mediaPath,mimeType){
+ const {data:sessionData,error:sessionError}=await kivantaSupabase.auth.getSession();
+ if(sessionError)throw sessionError;
+ const accessToken=sessionData?.session?.access_token;
+ if(!accessToken)throw new Error('Sesi masuk berakhir. Silakan masuk kembali.');
+ // Unggahan standar cocok untuk file kecil; video/gambar di atas 6 MB memakai TUS resumable.
+ if(file.size<=6*1024*1024){
+  const {error}=await kivantaSupabase.storage.from(bucket).upload(mediaPath,file,{contentType:mimeType,cacheControl:'3600',upsert:false});
+  if(error)throw error;
+  return;
+ }
+ if(!window.tus||!window.tus.Upload)throw new Error('Komponen unggah video besar belum termuat. Muat ulang halaman lalu coba lagi.');
+ await new Promise((resolve,reject)=>{
+  const upload=new window.tus.Upload(file,{
+   endpoint:KIVANTA_SUPABASE_URL+'/storage/v1/upload/resumable',
+   retryDelays:[0,3000,5000,10000,20000],
+   headers:{authorization:'Bearer '+accessToken,apikey:KIVANTA_SUPABASE_KEY},
+   metadata:{bucketName:bucket,objectName:mediaPath,contentType:mimeType,cacheControl:'3600'},
+   chunkSize:6*1024*1024,
+   onError:error=>reject(error),
+   onSuccess:()=>resolve()
+  });
+  upload.start();
+ });
+}
+async function createCloudCommunityPost(e){
+ e.preventDefault();
+ const button=e.submitter||document.querySelector('#communityPostForm button[type="submit"]');
+ let mediaPath='',bucket='',mediaType=null;
+ try{
+  const auth=await kvAuthUser();
+  if(!auth)throw new Error('Silakan masuk kembali.');
+  const content=(document.getElementById('communityPostText')?.value||'').trim();
+  const file=document.getElementById('communityPostMedia')?.files?.[0]||null;
+  if(!content&&!file)throw new Error('Tulis teks atau pilih gambar/video terlebih dahulu.');
+  if(file){
+   const fileName=(file.name||'').toLowerCase();
+   const imageMime=['image/jpeg','image/png','image/webp'].includes(file.type);
+   const videoMime=['video/mp4','video/webm','video/quicktime','video/ogg'].includes(file.type);
+   const imageExt=/\.(jpe?g|png|webp)$/.test(fileName);
+   const videoExt=/\.(mp4|webm|mov|ogv|ogg)$/.test(fileName);
+   mediaType=imageMime||(!file.type&&imageExt)?'image':videoMime||(!file.type&&videoExt)?'video':null;
+   if(!mediaType)throw new Error('Format file tidak didukung. Gunakan JPG, PNG, WebP, MP4, WebM, MOV, atau OGG.');
+   const mimeMap={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',ogv:'video/ogg',ogg:'video/ogg'};
+   const ext=(fileName.match(/\.([a-z0-9]+)$/)||[])[1]||'';
+   const mimeType=file.type||(mimeMap[ext]||'');
+   if(!mimeType)throw new Error('Jenis file tidak dapat dikenali.');
+   const limit=mediaType==='image'?10*1024*1024:50*1024*1024;
+   if(file.size>limit)throw new Error(mediaType==='image'?'Ukuran gambar maksimal 10 MB.':'Ukuran video maksimal 50 MB.');
+   bucket=mediaType==='image'?'post-images':'post-videos';
+   const safeExt=ext||({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/ogg':'ogv'}[mimeType]||'bin');
+   mediaPath=auth.id+'/community/'+kvActiveCommunityId+'/'+createLocalUUID()+'.'+safeExt;
+   if(button){button.disabled=true;button.textContent='Mengunggah media...';}
+   await uploadCommunityMedia(file,bucket,mediaPath,mimeType);
+  }
+  if(button){button.disabled=true;button.textContent='Menyimpan diskusi...';}
+  const {error}=await kivantaSupabase.from('kivanta_community_posts').insert({community_id:kvActiveCommunityId,author_id:auth.id,content:content||'',media_path:mediaPath||null,media_type:mediaType});
+  if(error)throw error;
+  await renderCloudCommunityDetail();
+  toast('Diskusi berhasil dikirim.');
+ }catch(e){
+  if(mediaPath&&bucket)await kivantaSupabase.storage.from(bucket).remove([mediaPath]).catch(()=>{});
+  console.error('Gagal mengirim diskusi komunitas:',e);
+  toast('Diskusi gagal dikirim: '+(e.message||'Periksa koneksi lalu coba lagi.'));
+ }finally{
+  if(button){button.disabled=false;button.textContent='Kirim Diskusi';}
+ }
+}
 async function deleteCloudCommunityPost(id){if(!confirm('Hapus diskusi ini?'))return;try{const {data:row,error:readError}=await kivantaSupabase.from('kivanta_community_posts').select('media_path,media_type,author_id').eq('id',id).single();if(readError)throw readError;const {error}=await kivantaSupabase.from('kivanta_community_posts').delete().eq('id',id);if(error)throw error;if(row?.media_path&&row.author_id===user.id){const bucket=row.media_type==='video'?'post-videos':'post-images';const {error:removeError}=await kivantaSupabase.storage.from(bucket).remove([row.media_path]);if(removeError)console.warn('Media diskusi terhapus dari daftar, tetapi file storage perlu dibersihkan:',removeError);}await renderCloudCommunityDetail();toast('Diskusi dihapus.');}catch(e){toast('Tidak dapat menghapus diskusi: '+(e.message||'Coba lagi.'));}}
 async function reviewCommunityMember(id,status){try{const {error}=await kivantaSupabase.from('kivanta_community_members').update({status}).eq('id',id);if(error)throw error;await loadCommunityData();await renderCloudCommunityDetail();toast(status==='active'?'Anggota disetujui.':'Permintaan ditolak.');}catch(e){toast('Gagal memproses permintaan: '+e.message);}}
 function kvUpdateEventCommunityOptions(){const sel=document.getElementById('newEventCommunity');if(!sel)return;const mine=kvCloudCommunities.filter(c=>c.owner_id===user.id||['owner','admin'].includes(kvMyMembership(c.id)?.role));sel.innerHTML='<option value="">Acara umum</option>'+mine.map(c=>`<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('');}
