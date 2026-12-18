@@ -269,6 +269,12 @@ const communities=[
 ['📚','Ruang Baca Bersama','12 rb anggota','Berbagi bacaan dan pengetahuan.']
 ];
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>t.style.display='none',2400)}
+// ===== Komunitas dan Acara Online (Supabase) =====
+let kvCloudCommunities=[];
+let kvCloudMemberships=[];
+let kvCloudEvents=[];
+let kvActiveCommunityId='';
+
 // Tombol keluar akun: akhiri sesi Supabase tanpa menghapus postingan server.
 const logoutButton=document.getElementById('logoutButton');
 if(logoutButton){logoutButton.addEventListener('click',async()=>{
@@ -1582,11 +1588,6 @@ async function submitProductReview(orderId,productId,sellerId){
 }
 
 
-// ===== Komunitas dan Acara Online (Supabase) =====
-let kvCloudCommunities=[];
-let kvCloudMemberships=[];
-let kvCloudEvents=[];
-let kvActiveCommunityId='';
 async function kvAuthUser(){if(!kivantaSupabase)return null;const {data,error}=await kivantaSupabase.auth.getUser();if(error)throw error;return data.user||null;}
 function kvDateLabel(value){try{return new Date(value).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});}catch(_){return value||'';}}
 function kvCommunityMemberCount(id){return kvCloudMemberships.filter(m=>m.community_id===id&&m.status==='active').length;}
