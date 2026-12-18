@@ -1684,6 +1684,15 @@ async function renderCloudCommunityDetail(){
   }
  }catch(e){target.innerHTML='<div class="mutedbox">Gagal memuat komunitas: '+escapeHTML(e.message||'Coba lagi.')+'</div>';}
 }
+// Hentikan audio video komunitas lain saat satu video mulai diputar.
+// Listener capture diperlukan karena event 'play' pada elemen video tidak melakukan bubbling.
+document.addEventListener('play',function(event){
+ const playing=event.target;
+ if(!(playing instanceof HTMLVideoElement)||!playing.classList.contains('community-discussion-video'))return;
+ document.querySelectorAll('video.community-discussion-video').forEach(function(video){
+  if(video!==playing&&!video.paused){video.pause();}
+ });
+},true);
 async function toggleCommunityReaction(postId){
  try{const auth=await kvAuthUser();if(!auth)throw new Error('Silakan masuk terlebih dahulu.');const {data:existing,error:readError}=await kivantaSupabase.from('kivanta_community_post_reactions').select('id').eq('post_id',postId).eq('user_id',auth.id).maybeSingle();if(readError)throw readError;if(existing){const {error}=await kivantaSupabase.from('kivanta_community_post_reactions').delete().eq('id',existing.id);if(error)throw error;}else{const {error}=await kivantaSupabase.from('kivanta_community_post_reactions').insert({post_id:postId,user_id:auth.id,reaction:'like'});if(error)throw error;}await renderCloudCommunityDetail();}catch(e){toast('Gagal memperbarui suka: '+(e.message||'Coba lagi.'));}
 }
