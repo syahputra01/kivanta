@@ -999,6 +999,20 @@ document.getElementById('loginForm').onsubmit=async e=>{
   await loadCloudPosts();
  }catch(error){console.warn('Pemulihan sesi KIVANTA:',error);}
 })();
+// Pantau perubahan sesi agar postingan anggota dimuat otomatis ketika sesi
+// Supabase baru pulih setelah halaman selesai dibuka.
+if(kivantaSupabase?.auth?.onAuthStateChange){
+ kivantaSupabase.auth.onAuthStateChange((event,session)=>{
+  const authUser=session?.user;
+  if(!authUser||!['INITIAL_SESSION','SIGNED_IN','TOKEN_REFRESHED'].includes(event))return;
+  const sessionChanged=user.id!==authUser.id;
+  user={...user,id:authUser.id,name:user.name||authUser.user_metadata?.full_name||authUser.email?.split('@')[0]||'Anggota KIVANTA',email:authUser.email||user.email||''};
+  if(sessionChanged){
+   try{localStorage.setItem('kv_user',JSON.stringify(user));}catch(storageError){console.warn('Sesi lokal belum dapat disimpan:',storageError);}
+   setTimeout(()=>{loadCloudPosts().catch(error=>console.warn('Pemuatan postingan setelah sesi pulih:',error));},0);
+  }
+ });
+}
 function closeProfileEditor(){const overlay=document.getElementById('profileEditOverlay');if(overlay)overlay.classList.remove('open');}
 function cancelProfileEdit(e){
  if(e&&typeof e.preventDefault==='function')e.preventDefault();
