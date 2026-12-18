@@ -970,7 +970,7 @@ document.getElementById('loginForm').onsubmit=async e=>{
   const {data,error}=await kivantaSupabase.auth.signInWithPassword({email,password});
   if(error)throw error;
   await saveAuthenticatedProfile(data.user);
-  document.getElementById('loginPassword').value='';go('profile');toast('Berhasil masuk ke akun KIVANTA.');
+  document.getElementById('loginPassword').value='';go('home');toast('Berhasil masuk ke akun KIVANTA.');
  }catch(error){showAuthError(error);}
  finally{button.disabled=false;button.textContent='Masuk';}
 };
