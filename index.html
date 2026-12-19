@@ -650,10 +650,14 @@ document.getElementById('createForm').onsubmit=async e=>{
  e.preventDefault();
  if(!kivantaSupabase||!user.id){toast('Silakan masuk ke akun KIVANTA terlebih dahulu.');return;}
  const textValue=document.getElementById('postText').value.trim();if(!textValue){toast('Tulis isi postingan terlebih dahulu.');return;}
+ const categoryValue=document.getElementById('postCategory').value;
  const videoFile=document.getElementById('postVideoFile').files?.[0];
  const imageFile=document.getElementById('postImageFile').files?.[0];
  let videoPath=null,imagePath=null;
  const button=e.target.querySelector('button[type="submit"],button:not([type])');if(button){button.disabled=true;button.textContent='Mengirim...';}
+ // Jika ada video, kembali ke Beranda segera. Proses kompresi dan unggah
+ // tetap berjalan di tab yang sama menggunakan referensi file yang sudah disimpan.
+ if(videoFile){go('home');toast('Video sedang diproses dan diunggah di latar belakang. Jangan tutup atau muat ulang halaman sampai selesai.');}
  try{
   if(imageFile){
    if(!['image/jpeg','image/png','image/webp'].includes(imageFile.type))throw new Error('Pilih foto JPG, PNG, atau WebP.');
@@ -671,7 +675,7 @@ document.getElementById('createForm').onsubmit=async e=>{
    videoPath=user.id+'/'+Date.now()+'-'+createLocalUUID()+'.'+ext;
    const {error:uploadError}=await kivantaSupabase.storage.from('post-videos').upload(videoPath,uploadVideo,{contentType:uploadVideo.type||videoFile.type,cacheControl:'86400',upsert:false});if(uploadError)throw uploadError;
   }
-  const {error}=await kivantaSupabase.from('kivanta_posts').insert({author_id:user.id,author_name:user.name,content:textValue,category:document.getElementById('postCategory').value,video_path:videoPath,image_path:imagePath});
+  const {error}=await kivantaSupabase.from('kivanta_posts').insert({author_id:user.id,author_name:user.name,content:textValue,category:categoryValue,video_path:videoPath,image_path:imagePath});
   if(error){if(videoPath)await kivantaSupabase.storage.from('post-videos').remove([videoPath]);if(imagePath)await kivantaSupabase.storage.from('post-images').remove([imagePath]);throw error;}
   e.target.reset();imagePath=null;videoPath=null;activeProfileName='';activeProfileId='';activeProfileTab='posts';await loadCloudPosts();go('home');toast('Postingan berhasil diterbitkan dan tersimpan di server.');
  }catch(error){if(videoPath)try{await kivantaSupabase.storage.from('post-videos').remove([videoPath]);}catch(cleanupError){console.warn('Pembersihan video gagal:',cleanupError);}if(imagePath)try{await kivantaSupabase.storage.from('post-images').remove([imagePath]);}catch(cleanupError){console.warn('Pembersihan foto gagal:',cleanupError);}console.error(error);toast(error.message||'Postingan gagal disimpan. Periksa pengaturan Supabase.');}
