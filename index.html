@@ -153,6 +153,7 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
 </div>
 <div class="title-row market-section-title"><h2 id="marketSelectedTitle">Semua Produk</h2><span class="tiny" id="marketProductCount">Memuat katalog...</span></div>
 <div id="marketProductList" class="market-product-grid"><div class="card market-empty"><div class="market-empty-icon">📦</div><h3>Memuat produk...</h3></div></div>
+<div class="card section" style="margin-top:22px"><div class="title-row"><div><h2>Produk Saya</h2><p class="tiny">Daftar produk Anda, termasuk yang stoknya habis atau disembunyikan.</p></div><button class="btn-light" type="button" onclick="loadSellerProducts()">↻ Muat ulang</button></div><div id="marketSellerProductList" class="market-product-grid"><div class="market-empty">Memuat produk Anda...</div></div></div>
  <div id="marketProductDetail" class="market-detail-overlay" hidden onclick="if(event.target===this)closeProductDetail()"><div class="market-detail-box" role="dialog" aria-modal="true" aria-labelledby="marketDetailTitle"><div class="title-row"><h2 id="marketDetailTitle">Detail Produk</h2><button class="btn-light" type="button" onclick="closeProductDetail()">Tutup ✕</button></div><div id="marketDetailContent"></div></div></div>
 <div id="marketEditProduct" class="market-detail-overlay" hidden onclick="if(event.target===this)closeEditProduct()"><div class="market-detail-box" role="dialog" aria-modal="true" aria-labelledby="marketEditTitle"><div class="title-row"><h2 id="marketEditTitle">Edit Produk</h2><button class="btn-light" type="button" onclick="closeEditProduct()">Tutup ✕</button></div><form id="marketEditProductForm" onsubmit="saveEditedProduct(event)"><div class="field"><label for="meTitle">Nama produk</label><input id="meTitle" required minlength="3" maxlength="100"></div><div class="field"><label for="meCategory">Kategori</label><select id="meCategory" required><option>Hasil Pertanian</option><option>Makanan & Minuman</option><option>Fashion</option><option>Elektronik</option><option>Perlengkapan Rumah</option><option>Otomotif</option><option>Kerajinan & Karya Komunitas</option><option>Jasa & Layanan</option><option>Lainnya</option></select></div><div class="field"><label for="mePrice">Harga (Rp)</label><input id="mePrice" type="number" min="0" step="100" required></div><div class="field"><label for="meStock">Stok</label><input id="meStock" type="number" min="0" step="1" required></div><div class="field"><label for="meCondition">Kondisi produk</label><select id="meCondition"><option>Baru</option><option>Bekas</option><option>Tidak berlaku</option></select></div><div class="field"><label for="meLocation">Lokasi penjual</label><input id="meLocation" maxlength="120"></div><div class="field"><label for="meDescription">Deskripsi produk</label><textarea id="meDescription" required maxlength="2000"></textarea></div><div class="field"><label for="meImage">Ganti foto (opsional, JPG/PNG/WebP maksimal 5 MB)</label><input id="meImage" type="file" accept="image/jpeg,image/png,image/webp"></div><button class="btn" id="meSaveButton" type="submit" style="width:100%">Simpan Perubahan</button></form></div></div>
 <div id="marketCheckout" class="card section" hidden><div class="title-row"><h2>Formulir Pemesanan</h2><button class="btn-light" type="button" onclick="closeCheckout()">Tutup</button></div><p class="tiny" id="checkoutProductInfo"></p><form id="marketCheckoutForm" onsubmit="submitMarketplaceOrder(event)"><input type="hidden" id="checkoutProductId"><div class="field"><label for="checkoutQty">Jumlah</label><input id="checkoutQty" type="number" min="1" step="1" value="1" required></div><div class="field"><label for="checkoutRecipient">Nama penerima</label><input id="checkoutRecipient" maxlength="120" required></div><div class="field"><label for="checkoutPhone">Nomor telepon penerima</label><input id="checkoutPhone" type="tel" maxlength="30" required></div><div class="field"><label for="checkoutAddress">Alamat lengkap pengiriman</label><textarea id="checkoutAddress" maxlength="1000" required placeholder="Jalan, RT/RW, desa, kecamatan, kabupaten, provinsi, kode pos"></textarea></div><div class="field"><label for="checkoutMethod">Metode pembayaran</label><select id="checkoutMethod" required><option value="manual_transfer">Transfer bank manual (konfirmasi penjual)</option><option value="cod">COD / bayar saat barang diterima</option></select></div><div class="field"><label for="checkoutNote">Catatan untuk penjual (opsional)</label><textarea id="checkoutNote" maxlength="500"></textarea></div><p class="tiny">Ongkos kirim awal Rp0. Setelah menerima pesanan, penjual menetapkan ongkos kirim dan total akhir. Untuk transfer manual, setelah pesanan diterima penjual, lihat rekening tujuan pada Pesanan & Transaksi dan pastikan nama penerima serta total benar sebelum transfer. KIVANTA tidak menerima atau menahan dana dan tidak memverifikasi transfer otomatis; penjual memeriksa konfirmasi secara manual.</p><button class="btn" id="checkoutSubmit" type="submit" style="width:100%">Buat Pesanan</button></form></div>
@@ -299,7 +300,7 @@ document.getElementById('openMenu').onclick=()=>{document.getElementById('appDra
 document.getElementById('closeMenu').onclick=closeMenu;document.getElementById('menuBackdrop').onclick=closeMenu;
 if(localStorage.getItem('kv_unread_notifications')===null)localStorage.setItem('kv_unread_notifications','3');
 let currentPage='home';
-function showPage(id){if(!document.getElementById(id))return;if(id!=='messages'&&typeof activeChatId!=='undefined'&&activeChatId)closeChat();if(id==='notifications'){markNotificationsRead();renderNotifications();}closeMenu();document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.bottom [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));currentPage=id;window.scrollTo(0,0);render();if(id==='discover')renderDiscover();if(id==='savedPosts')loadSavedPosts();if(id==='marketplace')loadMarketplaceProducts();if(id==='messages')loadConversations();if(id==='transactions')loadTransactions();if(id==='settings')loadSellerPaymentSettings();}
+function showPage(id){if(!document.getElementById(id))return;if(id!=='messages'&&typeof activeChatId!=='undefined'&&activeChatId)closeChat();if(id==='notifications'){markNotificationsRead();renderNotifications();}closeMenu();document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.bottom [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));currentPage=id;window.scrollTo(0,0);render();if(id==='discover')renderDiscover();if(id==='savedPosts')loadSavedPosts();if(id==='marketplace'){loadMarketplaceProducts();loadSellerProducts();}if(id==='messages')loadConversations();if(id==='transactions')loadTransactions();if(id==='settings')loadSellerPaymentSettings();}
 // Navigasi satu halaman dengan riwayat internal agar tombol Kembali perangkat bekerja.
 // URL tetap tidak berubah, sehingga tetap kompatibel dengan file HTML lokal di Android.
 function go(id){
@@ -1417,6 +1418,7 @@ function savePartnerInterest(kind){const prefix=kind==='delivery'?'delivery':'tr
 
 let marketplaceCategory='Semua Produk';
 let marketplaceProducts=[];
+let sellerMarketplaceProducts=[];
 function selectMarketplaceCategory(button,category){
  document.querySelectorAll('.market-category').forEach(el=>el.classList.remove('selected'));
  if(button)button.classList.add('selected');
@@ -1448,6 +1450,23 @@ async function loadMarketplaceProducts(){
   renderMarketplaceProducts();
  }catch(err){console.error(err);list.innerHTML='<div class="card market-empty"><h3>Katalog belum dapat dimuat</h3><p>'+escapeHTML(err.message||'Periksa koneksi lalu coba lagi.')+'</p><button class="btn-light" type="button" onclick="loadMarketplaceProducts()">Coba lagi</button></div>';}
 }
+async function loadSellerProducts(){
+ const box=document.getElementById('marketSellerProductList');if(!box)return;
+ if(!user?.id){box.innerHTML='<div class="market-empty">Masuk ke akun KIVANTA untuk melihat produk Anda.</div>';sellerMarketplaceProducts=[];return;}
+ box.innerHTML='<div class="market-empty">Memuat produk Anda...</div>';
+ try{
+  const {data,error}=await kivantaSupabase.from('kivanta_products').select('*').eq('seller_id',user.id).order('created_at',{ascending:false}).limit(100);
+  if(error)throw error;
+  sellerMarketplaceProducts=data||[];
+  if(!sellerMarketplaceProducts.length){box.innerHTML='<div class="market-empty">Anda belum memiliki produk.</div>';return;}
+  const labels={active:'Aktif',sold_out:'Stok habis',hidden:'Disembunyikan'};
+  box.innerHTML=sellerMarketplaceProducts.map(p=>{
+   const url=p.image_path?kivantaSupabase.storage.from('marketplace-products').getPublicUrl(p.image_path).data.publicUrl:'';
+   const status=labels[p.status]||p.status;
+   return '<article class="market-product-card">'+(url?'<img src="'+escapeHTML(url)+'" alt="'+escapeHTML(p.title)+'" loading="lazy">':'<div class="market-empty-icon">📦</div>')+'<div class="market-product-body"><h3>'+escapeHTML(p.title)+'</h3><div class="market-product-price">'+formatRupiah(p.price)+'</div><div class="market-product-meta">Stok: '+Number(p.stock)+'</div><div class="market-product-meta">Status: <b>'+escapeHTML(status)+'</b></div><button class="btn-light" type="button" style="width:100%;margin-top:10px" onclick="openEditProduct(\''+p.id+'\')">✏️ Edit Produk / Atur Stok</button></div></article>';
+  }).join('');
+ }catch(err){console.error('Gagal memuat Produk Saya:',err);box.innerHTML='<div class="market-empty">Produk Anda belum dapat dimuat: '+escapeHTML(err.message||'Periksa koneksi.')+'</div>';}
+}
 function renderMarketplaceProducts(){
  const list=document.getElementById('marketProductList');if(!list)return;
  const q=(document.getElementById('marketSearch')?.value||'').trim().toLowerCase();
@@ -1474,7 +1493,7 @@ function openProductDetail(productId){
 function closeProductDetail(){const overlay=document.getElementById('marketProductDetail');if(overlay)overlay.hidden=true;document.body.style.overflow='';}
 let editingMarketplaceProductId=null;
 function openEditProduct(productId){
- const p=marketplaceProducts.find(x=>x.id===productId);
+ const p=sellerMarketplaceProducts.find(x=>x.id===productId)||marketplaceProducts.find(x=>x.id===productId);
  if(!p||p.seller_id!==user?.id){toast('Produk ini bukan milik akun Anda.');return;}
  editingMarketplaceProductId=productId;
  document.getElementById('meTitle').value=p.title||'';document.getElementById('meCategory').value=p.category||'Lainnya';document.getElementById('mePrice').value=Number(p.price)||0;document.getElementById('meStock').value=Number(p.stock)||0;document.getElementById('meCondition').value=p.item_condition||'Baru';document.getElementById('meLocation').value=p.location||'';document.getElementById('meDescription').value=p.description||'';document.getElementById('meImage').value='';
@@ -1483,7 +1502,7 @@ function openEditProduct(productId){
 function closeEditProduct(){const el=document.getElementById('marketEditProduct');if(el)el.hidden=true;document.body.style.overflow='';editingMarketplaceProductId=null;}
 async function saveEditedProduct(event){
  event.preventDefault();if(!kivantaSupabase||!user?.id||!editingMarketplaceProductId){toast('Sesi atau produk tidak ditemukan.');return;}
- const p=marketplaceProducts.find(x=>x.id===editingMarketplaceProductId);if(!p||p.seller_id!==user.id){toast('Anda hanya dapat mengedit produk milik sendiri.');return;}
+ const p=sellerMarketplaceProducts.find(x=>x.id===editingMarketplaceProductId)||marketplaceProducts.find(x=>x.id===editingMarketplaceProductId);if(!p||p.seller_id!==user.id){toast('Anda hanya dapat mengedit produk milik sendiri.');return;}
  const title=document.getElementById('meTitle').value.trim(),category=document.getElementById('meCategory').value,price=Number(document.getElementById('mePrice').value),stock=Number(document.getElementById('meStock').value),condition=document.getElementById('meCondition').value,location=document.getElementById('meLocation').value.trim(),description=document.getElementById('meDescription').value.trim(),file=document.getElementById('meImage').files[0];
  if(title.length<3||!description||!Number.isFinite(price)||price<0||!Number.isInteger(stock)||stock<0){toast('Periksa kembali nama, deskripsi, harga, dan stok.');return;}
  if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)){toast('Foto harus JPG, PNG, atau WebP maksimal 5 MB.');return;}
@@ -1493,7 +1512,7 @@ async function saveEditedProduct(event){
   const updates={title,category,price,stock,item_condition:condition,location:location||null,description,status:stock>0?'active':'sold_out',updated_at:new Date().toISOString()};if(newPath)updates.image_path=newPath;
   const {data,error}=await kivantaSupabase.from('kivanta_products').update(updates).eq('id',editingMarketplaceProductId).eq('seller_id',user.id).select('id').maybeSingle();
   if(error)throw error;if(!data)throw new Error('Perubahan tidak tersimpan. Periksa izin akun penjual.');
-  closeEditProduct();toast('Produk berhasil diperbarui.');await loadMarketplaceProducts();
+  closeEditProduct();toast('Produk berhasil diperbarui.');await loadMarketplaceProducts();await loadSellerProducts();
  }catch(err){if(newPath)await kivantaSupabase.storage.from('marketplace-products').remove([newPath]).catch(()=>{});console.error('Gagal mengedit produk:',err);toast('Produk belum berhasil diperbarui: '+(err.message||'Coba lagi.'));}
  finally{button.disabled=false;button.textContent='Simpan Perubahan';}
 }
@@ -1507,7 +1526,7 @@ async function deleteMarketplaceProduct(productId){
  try{
   const {data,error}=await kivantaSupabase.from('kivanta_products').update({status:'hidden',updated_at:new Date().toISOString()}).eq('id',productId).eq('seller_id',user.id).eq('status','active').select('id').maybeSingle();
   if(error)throw error;if(!data)throw new Error('Produk tidak berubah. Muat ulang katalog lalu coba lagi.');
-  toast('Produk berhasil dihapus dari tampilan Marketplace. Riwayat transaksi tetap tersimpan.');await loadMarketplaceProducts();
+  toast('Produk berhasil dihapus dari tampilan Marketplace. Riwayat transaksi tetap tersimpan.');await loadMarketplaceProducts();await loadSellerProducts();
  }catch(err){console.error('Gagal menghapus produk:',err);toast('Produk belum berhasil dihapus: '+(err.message||'Coba lagi.'));}
 }
 
@@ -1524,7 +1543,7 @@ async function publishMarketplaceProduct(event){
   const {error:uploadError}=await kivantaSupabase.storage.from('marketplace-products').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
   const {error:insertError}=await kivantaSupabase.from('kivanta_products').insert({seller_id:user.id,title,category,description,price,stock,item_condition:condition,location:location||null,image_path:path,status:stock>0?'active':'sold_out'});
   if(insertError)throw insertError;
-  document.getElementById('marketProductCreateForm').reset();toggleProductForm(false);toast('Produk berhasil diterbitkan!');await loadMarketplaceProducts();
+  document.getElementById('marketProductCreateForm').reset();toggleProductForm(false);toast('Produk berhasil diterbitkan!');await loadMarketplaceProducts();await loadSellerProducts();
  }catch(err){if(path)await kivantaSupabase.storage.from('marketplace-products').remove([path]).catch(()=>{});console.error(err);toast('Produk belum berhasil disimpan: '+(err.message||'Terjadi kesalahan.'));}
  finally{button.disabled=false;button.textContent='Terbitkan Produk';}
 }
