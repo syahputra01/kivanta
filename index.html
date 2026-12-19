@@ -723,22 +723,14 @@ function bindPostVideos(){
    document.querySelectorAll('video').forEach(other=>{if(other!==video&&!other.paused)other.pause();});
   });
  });
- // Jeda video saat halaman/tab tidak aktif atau videonya sudah jauh dari layar.
+ // Jeda video hanya saat tab/halaman tidak aktif.
+ // Jangan hentikan video otomatis berdasarkan posisi layar karena dapat
+ // memutus proses buffering ketika pengguna menggulir atau tata letak berubah.
  if(!window.__kvVideoVisibilityBound){
   window.__kvVideoVisibilityBound=true;
   document.addEventListener('visibilitychange',()=>{
    if(document.hidden)document.querySelectorAll('video').forEach(video=>{if(!video.paused)video.pause();});
   });
- }
- if('IntersectionObserver' in window){
-  if(!window.__kvVideoObserver){
-   window.__kvVideoObserver=new IntersectionObserver(entries=>{
-    entries.forEach(entry=>{
-     if(entry.intersectionRatio<0.2&&!entry.target.paused)entry.target.pause();
-    });
-   },{threshold:[0,0.2,0.5]});
-  }
-  videos.forEach(video=>{if(video.dataset.kvVideoObserved!=='1'){video.dataset.kvVideoObserved='1';window.__kvVideoObserver.observe(video);}});
  }
 }
 function showPostDetail(index){const p=posts[index];if(!p){toast('Postingan tidak ditemukan.');return;}document.getElementById('postDetailContent').innerHTML=postCard(p,index);document.getElementById('postDetailOverlay').style.display='block';document.body.style.overflow='hidden';bindPostVideos();}
