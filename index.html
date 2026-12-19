@@ -928,7 +928,7 @@ function formatVideoSize(bytes){return (bytes/1024/1024).toFixed(1)+' MB';}
 renderMessages();
 async function getAvatarDisplayUrl(path){
  if(!path||!kivantaSupabase)return '';
- const {data,error}=await kivantaSupabase.storage.from('avatars').createSignedUrl(path,3600);
+ const {data,error}=await kivantaSupabase.storage.from('avatars').createSignedUrl(path,604800);
  if(error)throw error;
  return data?.signedUrl||'';
 }
