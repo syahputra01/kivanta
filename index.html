@@ -1662,7 +1662,7 @@ async function renderCloudCommunityDetail(){
    postsList.forEach(p=>{
     const author=profiles[p.author_id]||'Anggota KIVANTA';
     const mediaUrl=p.media_path?kivantaSupabase.storage.from(p.media_type==='video'?'post-videos':'post-images').getPublicUrl(p.media_path).data.publicUrl:'';
-    const mediaMarkup=mediaUrl?(p.media_type==='video'?'<video class="community-discussion-media community-discussion-video" controls playsinline preload="metadata" src="'+escapeHTML(mediaUrl)+'"></video>':'<img class="community-discussion-media community-discussion-image" src="'+escapeHTML(mediaUrl)+'" alt="Gambar diskusi" loading="lazy">'):'';
+    const mediaMarkup=mediaUrl?(p.media_type==='video'?'<video class="community-discussion-media community-discussion-video" controls playsinline preload="metadata"><source src="'+escapeHTML(mediaUrl)+'" type="'+(String(p.media_path||'').toLowerCase().endsWith('.webm')?'video/webm':String(p.media_path||'').toLowerCase().endsWith('.mov')?'video/quicktime':String(p.media_path||'').toLowerCase().endsWith('.ogv')||String(p.media_path||'').toLowerCase().endsWith('.ogg')?'video/ogg':'video/mp4')+'">Browser Anda tidak mendukung pemutar video ini.</video>':'<img class="community-discussion-media community-discussion-image" src="'+escapeHTML(mediaUrl)+'" alt="Gambar diskusi" loading="eager" decoding="async">'):'';
     const postComments=comments.filter(x=>x.post_id===p.id),postReactions=reactions.filter(x=>x.post_id===p.id),liked=postReactions.some(x=>x.user_id===user.id);
     html+='<div class="card section"><b>'+escapeHTML(author)+'</b>';
     if(p.content)html+='<p style="white-space:pre-wrap">'+escapeHTML(p.content)+'</p>';
