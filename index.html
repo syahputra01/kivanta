@@ -581,6 +581,47 @@ async function submitComment(e,i){
   await loadCloudPosts();const panel=document.getElementById('comments-'+i);if(panel)panel.style.display='block';toast('Komentar berhasil disimpan di server.');
  }catch(error){console.error(error);toast('Komentar gagal disimpan. Periksa kebijakan database.');}
 }
+async function kvCompressVideoForUpload(file,onProgress){
+ if(!file||file.size<=12*1024*1024)return file;
+ if(typeof MediaRecorder==='undefined'||!HTMLCanvasElement.prototype.captureStream)return file;
+ const video=document.createElement('video');video.muted=true;video.playsInline=true;video.preload='auto';
+ const objectUrl=URL.createObjectURL(file);let sourceStream=null,canvasStream=null,raf=0;
+ try{
+  video.src=objectUrl;
+  await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error('Video sumber tidak dapat dibaca untuk kompresi.'));});
+  const w=video.videoWidth||1280,h=video.videoHeight||720;
+  const scale=Math.min(1,1280/w,720/h);
+  const canvas=document.createElement('canvas');canvas.width=Math.max(2,Math.round(w*scale/2)*2);canvas.height=Math.max(2,Math.round(h*scale/2)*2);
+  const ctx=canvas.getContext('2d');if(!ctx)return file;
+  canvasStream=canvas.captureStream(24);
+  const capture=video.captureStream||video.mozCaptureStream;
+  if(capture){sourceStream=capture.call(video);(sourceStream.getAudioTracks()||[]).forEach(track=>canvasStream.addTrack(track));}
+  const mimeTypes=['video/webm;codecs=vp8,opus','video/webm;codecs=vp8','video/webm'];
+  const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(type));
+  if(!mimeType)return file;
+  const recorder=new MediaRecorder(canvasStream,{mimeType,videoBitsPerSecond:1800000,audioBitsPerSecond:96000});
+  const chunks=[];
+  recorder.ondataavailable=event=>{if(event.data&&event.data.size)chunks.push(event.data);};
+  let draw=()=>{if(video.readyState>=2){try{ctx.drawImage(video,0,0,canvas.width,canvas.height);}catch(_){}}if(!video.ended&&recorder.state==='recording')raf=requestAnimationFrame(draw);};
+  const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(new Error('Proses kompresi video terhenti.'));});
+  video.currentTime=0;
+  await video.play();
+  recorder.start(1000);draw();
+  if(onProgress)onProgress('Mengompres video agar lebih ringan...');
+  await new Promise((resolve,reject)=>{video.onended=resolve;video.onerror=()=>reject(new Error('Pemrosesan video gagal.'));});
+  if(recorder.state!=='inactive')recorder.stop();
+  await stopped;
+  const compressed=new Blob(chunks,{type:recorder.mimeType||'video/webm'});
+  if(!compressed.size||compressed.size>=file.size)return file;
+  return new File([compressed],(file.name.replace(/\.[^.]+$/,'')||'video')+'.webm',{type:compressed.type,lastModified:Date.now()});
+ }catch(error){console.warn('Kompresi otomatis tidak tersedia, video asli akan digunakan:',error);return file;}
+ finally{
+  if(raf)cancelAnimationFrame(raf);
+  try{video.pause();}catch(_){}
+  [sourceStream,canvasStream].forEach(stream=>{if(stream)stream.getTracks().forEach(track=>{try{track.stop();}catch(_){}});});
+  URL.revokeObjectURL(objectUrl);
+ }
+}
 document.getElementById('createForm').onsubmit=async e=>{
  e.preventDefault();
  if(!kivantaSupabase||!user.id){toast('Silakan masuk ke akun KIVANTA terlebih dahulu.');return;}
@@ -599,10 +640,12 @@ document.getElementById('createForm').onsubmit=async e=>{
   }
   if(videoFile){
    if(!videoFile.type.startsWith('video/'))throw new Error('Pilih file video yang benar.');
-   if(videoFile.size>50*1024*1024)throw new Error('Batas penyimpanan video saat ini 50 MB. Untuk ukuran lebih besar, paket dan batas global Supabase harus ditingkatkan terlebih dahulu.');
-   const ext=(videoFile.name.split('.').pop()||'mp4').replace(/[^a-zA-Z0-9]/g,'').toLowerCase()||'mp4';
+   if(videoFile.size>50*1024*1024)throw new Error('Ukuran video asli melebihi 50 MB. Pilih video yang lebih kecil agar dapat diproses dengan aman.');
+   const uploadVideo=await kvCompressVideoForUpload(videoFile,message=>{if(button)button.textContent=message;});
+   if(uploadVideo.size>50*1024*1024)throw new Error('Ukuran video setelah diproses masih melebihi 50 MB. Pilih video yang lebih pendek atau lebih kecil.');
+   const ext=uploadVideo.type==='video/webm'?'webm':(uploadVideo.name.split('.').pop()||'mp4').replace(/[^a-zA-Z0-9]/g,'').toLowerCase()||'mp4';
    videoPath=user.id+'/'+Date.now()+'-'+createLocalUUID()+'.'+ext;
-   const {error:uploadError}=await kivantaSupabase.storage.from('post-videos').upload(videoPath,videoFile,{contentType:videoFile.type,cacheControl:'86400',upsert:false});if(uploadError)throw uploadError;
+   const {error:uploadError}=await kivantaSupabase.storage.from('post-videos').upload(videoPath,uploadVideo,{contentType:uploadVideo.type||videoFile.type,cacheControl:'86400',upsert:false});if(uploadError)throw uploadError;
   }
   const {error}=await kivantaSupabase.from('kivanta_posts').insert({author_id:user.id,author_name:user.name,content:textValue,category:document.getElementById('postCategory').value,video_path:videoPath,image_path:imagePath});
   if(error){if(videoPath)await kivantaSupabase.storage.from('post-videos').remove([videoPath]);if(imagePath)await kivantaSupabase.storage.from('post-images').remove([imagePath]);throw error;}
