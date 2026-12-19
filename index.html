@@ -407,7 +407,7 @@ function renderFeed(){
  bindPostVideos();
 }
 function formatPostTime(value){try{return new Date(value).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'});}catch(_){return 'Baru saja';}}
-async function loadCloudPosts(){
+async function loadCloudPostsInternal(){
  if(!kivantaSupabase||!user.id)return;
  try{
   // Daftar simpan tidak perlu ditunggu sebelum postingan utama ditampilkan.
@@ -467,11 +467,33 @@ async function loadCloudPosts(){
   posts=posts.map(post=>{
    const postComments=safeComments.filter(c=>c.post_id===post.id).map(c=>({name:c.author_name,text:c.content,time:formatPostTime(c.created_at)}));
    const postLikes=safeLikes.filter(l=>l.post_id===post.id);
-   return {...post,avatarUrl:authorAvatarMap[post.authorId]||'',likes:postLikes.length,comments:postComments.length,commentList:postComments,likedByMe:postLikes.some(l=>l.user_id===user.id)};
+   return {...post,avatarUrl:authorAvatarMap[post.authorId]||(post.authorId===user.id?user.avatarData||'':''),likes:postLikes.length,comments:postComments.length,commentList:postComments,likedByMe:postLikes.some(l=>l.user_id===user.id)};
   });
-  render();
+  updateFeedPostMetadata();
   if(location.hash.startsWith('#post-')){const target=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(target)setTimeout(()=>target.scrollIntoView({behavior:'smooth',block:'center'}),150);}
  }catch(error){console.error('Gagal memuat postingan dari Supabase:',error);toast('Postingan server belum dapat dimuat. Periksa pengaturan database Supabase.');}
+}
+let cloudPostsLoadPromise=null;
+function loadCloudPosts(){
+ if(cloudPostsLoadPromise)return cloudPostsLoadPromise;
+ cloudPostsLoadPromise=loadCloudPostsInternal().finally(()=>{cloudPostsLoadPromise=null;});
+ return cloudPostsLoadPromise;
+}
+function updateFeedPostMetadata(){
+ posts.forEach(post=>{
+  const article=document.getElementById('post-'+String(post.id||''));
+  if(!article)return;
+  const avatar=article.querySelector('.post-head .avatar');
+  if(avatar){
+   avatar.replaceChildren();
+   if(post.avatarUrl){
+    const img=document.createElement('img');img.src=post.avatarUrl;img.alt='Foto profil';avatar.appendChild(img);
+   }else avatar.textContent=(post.name||'A').trim().charAt(0).toUpperCase()||'A';
+  }
+  const stats=article.querySelectorAll('.post-stats span');
+  if(stats[0])stats[0].textContent='👍 ❤️ '+(Number(post.likes)||0);
+  if(stats[1])stats[1].textContent=(Number(post.comments)||0)+' Komentar　 '+Math.floor((Number(post.likes)||0)/8)+' Kali Dibagikan';
+ });
 }
 function getFollowedCommunities(){const v=readLocal('kv_followed_communities',[]);return Array.isArray(v)?v:[]}
 function toggleCommunityFollow(name){const list=getFollowedCommunities();const i=list.indexOf(name);if(i>=0){list.splice(i,1);toast('Anda berhenti mengikuti '+name+'.')}else{list.push(name);toast('Anda sekarang mengikuti '+name+'.')}localStorage.setItem('kv_followed_communities',JSON.stringify(list));renderCommunities();renderDiscover()}
