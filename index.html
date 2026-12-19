@@ -601,7 +601,7 @@ document.getElementById('createForm').onsubmit=async e=>{
    if(videoFile.size>50*1024*1024)throw new Error('Batas penyimpanan video saat ini 50 MB. Untuk ukuran lebih besar, paket dan batas global Supabase harus ditingkatkan terlebih dahulu.');
    const ext=(videoFile.name.split('.').pop()||'mp4').replace(/[^a-zA-Z0-9]/g,'').toLowerCase()||'mp4';
    videoPath=user.id+'/'+Date.now()+'-'+createLocalUUID()+'.'+ext;
-   const {error:uploadError}=await kivantaSupabase.storage.from('post-videos').upload(videoPath,videoFile,{contentType:videoFile.type,upsert:false});if(uploadError)throw uploadError;
+   const {error:uploadError}=await kivantaSupabase.storage.from('post-videos').upload(videoPath,videoFile,{contentType:videoFile.type,cacheControl:'86400',upsert:false});if(uploadError)throw uploadError;
   }
   const {error}=await kivantaSupabase.from('kivanta_posts').insert({author_id:user.id,author_name:user.name,content:textValue,category:document.getElementById('postCategory').value,video_path:videoPath,image_path:imagePath});
   if(error){if(videoPath)await kivantaSupabase.storage.from('post-videos').remove([videoPath]);if(imagePath)await kivantaSupabase.storage.from('post-images').remove([imagePath]);throw error;}
