@@ -789,10 +789,31 @@ function bindPostVideos(){
   video.addEventListener('play',()=>{
    document.querySelectorAll('video').forEach(other=>{if(other!==video&&!other.paused)other.pause();});
   });
+  // Jeda hanya setelah video benar-benar keluar dari layar selama 700 ms.
+  // Penundaan ini mencegah video terjeda akibat perubahan tata letak/guliran singkat.
+  if('IntersectionObserver' in window){
+   if(!window.__kvPostVideoObserver){
+    window.__kvPostVideoObserver=new IntersectionObserver(entries=>{
+     entries.forEach(entry=>{
+      const target=entry.target;
+      target.dataset.kvVisibleRatio=String(entry.intersectionRatio);
+      if(entry.intersectionRatio<0.15){
+       if(target.dataset.kvPauseTimer)return;
+       target.dataset.kvPauseTimer=String(setTimeout(()=>{
+        delete target.dataset.kvPauseTimer;
+        if(Number(target.dataset.kvVisibleRatio||0)<0.15&&!target.paused)target.pause();
+       },700));
+      }else if(target.dataset.kvPauseTimer){
+       clearTimeout(Number(target.dataset.kvPauseTimer));
+       delete target.dataset.kvPauseTimer;
+      }
+     });
+    },{threshold:[0,0.15,0.5]});
+   }
+   window.__kvPostVideoObserver.observe(video);
+  }
  });
- // Jeda video hanya saat tab/halaman tidak aktif.
- // Jangan hentikan video otomatis berdasarkan posisi layar karena dapat
- // memutus proses buffering ketika pengguna menggulir atau tata letak berubah.
+ // Jeda video saat tab/halaman tidak aktif.
  if(!window.__kvVideoVisibilityBound){
   window.__kvVideoVisibilityBound=true;
   document.addEventListener('visibilitychange',()=>{
