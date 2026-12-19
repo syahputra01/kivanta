@@ -584,7 +584,7 @@ async function submitComment(e,i){
 async function kvCompressVideoForUpload(file,onProgress){
  if(!file||file.size<=12*1024*1024)return file;
  if(typeof MediaRecorder==='undefined'||!HTMLCanvasElement.prototype.captureStream)return file;
- const video=document.createElement('video');video.muted=true;video.playsInline=true;video.preload='auto';
+ const video=document.createElement('video');video.muted=false;video.volume=1;video.playsInline=true;video.preload='auto';
  const objectUrl=URL.createObjectURL(file);let sourceStream=null,canvasStream=null,raf=0;
  try{
   video.src=objectUrl;
@@ -595,7 +595,13 @@ async function kvCompressVideoForUpload(file,onProgress){
   const ctx=canvas.getContext('2d');if(!ctx)return file;
   canvasStream=canvas.captureStream(24);
   const capture=video.captureStream||video.mozCaptureStream;
-  if(capture){sourceStream=capture.call(video);(sourceStream.getAudioTracks()||[]).forEach(track=>canvasStream.addTrack(track));}
+  if(!capture)return file;
+  sourceStream=capture.call(video);
+  const sourceAudioTracks=sourceStream.getAudioTracks()||[];
+  // Jangan unggah hasil kompresi tanpa audio ketika sumber memiliki audio.
+  // Jika browser tidak dapat menyediakan track audio, pertahankan file asli.
+  if(!sourceAudioTracks.length)return file;
+  sourceAudioTracks.forEach(track=>canvasStream.addTrack(track));
   const mimeTypes=['video/webm;codecs=vp8,opus','video/webm;codecs=vp8','video/webm'];
   const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(type));
   if(!mimeType)return file;
