@@ -1505,7 +1505,7 @@ async function deleteMarketplaceProduct(productId){
  if(!product||product.seller_id!==user.id){toast('Anda hanya dapat menghapus produk milik sendiri.');return;}
  if(!confirm('Sembunyikan produk “'+product.title+'” dari Marketplace? Produk tidak dihapus permanen dan riwayat pesanan tetap dijaga.'))return;
  try{
-  const {data,error}=await kivantaSupabase.from('kivanta_products').update({status:'deleted',updated_at:new Date().toISOString()}).eq('id',productId).eq('seller_id',user.id).eq('status','active').select('id').maybeSingle();
+  const {data,error}=await kivantaSupabase.from('kivanta_products').update({status:'hidden',updated_at:new Date().toISOString()}).eq('id',productId).eq('seller_id',user.id).eq('status','active').select('id').maybeSingle();
   if(error)throw error;if(!data)throw new Error('Produk tidak berubah. Muat ulang katalog lalu coba lagi.');
   toast('Produk berhasil dihapus dari tampilan Marketplace. Riwayat transaksi tetap tersimpan.');await loadMarketplaceProducts();
  }catch(err){console.error('Gagal menghapus produk:',err);toast('Produk belum berhasil dihapus: '+(err.message||'Coba lagi.'));}
