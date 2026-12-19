@@ -1565,7 +1565,7 @@ async function loadTransactions(){
   const sellerIds=[...new Set(orders.filter(o=>o.payment_method==='manual_transfer').map(o=>o.seller_id))];
   let sellerPaymentMap={};
   if(sellerIds.length){const {data:settings,error:settingsError}=await kivantaSupabase.from('kivanta_seller_payment_settings').select('seller_id,bank_name,account_number,account_holder,proof_required').in('seller_id',sellerIds);if(settingsError)throw settingsError;(settings||[]).forEach(x=>sellerPaymentMap[x.seller_id]=x);}
-  const reviewsRoot=document.getElementById('sellerReviewsList');if(reviewsRoot){const {data:sellerReviews,error:sellerReviewsError}=await kivantaSupabase.from('kivanta_product_reviews').select('id,order_id,buyer_id,rating,review_text,created_at,product_id').eq('seller_id',user.id).order('created_at',{ascending:false}).limit(100);if(sellerReviewsError)throw sellerReviewsError;const buyerIds=[...new Set((sellerReviews||[]).map(x=>x.buyer_id).filter(Boolean))];let buyerNames={};if(buyerIds.length){const {data:buyerProfiles,error:buyerProfilesError}=await kivantaSupabase.from('profiles').select('id,full_name,username').in('id',buyerIds);if(buyerProfilesError)throw buyerProfilesError;(buyerProfiles||[]).forEach(x=>buyerNames[x.id]=(x.full_name||'').trim()||(x.username||'').trim()||'Pembeli KIVANTA');}reviewsRoot.innerHTML=sellerReviews?.length?sellerReviews.map(r=>'<article class="card section"><div class="title-row"><b>'+escapeHTML(buyerNames[r.buyer_id]||'Pembeli KIVANTA')+'</b><span class="tiny">'+('★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0))))+' · '+Number(r.rating)+'/5</span></div><p>'+escapeHTML(r.review_text||'Pembeli tidak menulis komentar.')+'</p><p class="tiny">'+new Date(r.created_at).toLocaleString('id-ID')+'</p></article>').join(''):'<div class="card tiny">Belum ada ulasan pembeli.</div>';}
+  const reviewsRoot=document.getElementById('sellerReviewsList');if(reviewsRoot){const {data:sellerReviews,error:sellerReviewsError}=await kivantaSupabase.from('kivanta_product_reviews').select('id,order_id,buyer_id,rating,review_text,created_at,product_id').eq('seller_id',user.id).order('created_at',{ascending:false}).limit(100);if(sellerReviewsError)throw sellerReviewsError;const buyerIds=[...new Set((sellerReviews||[]).map(x=>x.buyer_id).filter(Boolean))];let buyerNames={};if(buyerIds.length){const {data:buyerProfiles,error:buyerProfilesError}=await kivantaSupabase.from('profiles').select('id,full_name,username').in('id',buyerIds);if(buyerProfilesError)throw buyerProfilesError;(buyerProfiles||[]).forEach(x=>buyerNames[x.id]=(x.full_name||'').trim()||(x.username||'').trim()||'Pembeli KIVANTA');}reviewsRoot.innerHTML=sellerReviews?.length?sellerReviews.map(r=>'<article class="card section"><div class="title-row"><b>'+escapeHTML(buyerNames[r.buyer_id]||'Pembeli KIVANTA')+'</b><span class="tiny">'+('★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0))))+' · '+Number(r.rating)+'/5</span></div><p>'+escapeHTML(r.review_text||'Pembeli tidak menulis komentar.')+'</p><p class="tiny">'+new Date(r.created_at).toLocaleString('id-ID')+'</p><button class="btn-light" type="button" onclick="deleteSellerReview('+'\''+r.id+'\''+')">Hapus ulasan</button></article>').join(''):'<div class="card tiny">Belum ada ulasan pembeli.</div>';}
   if(paymentRoot){
    const paymentOrders=orders.filter(o=>!hiddenIds.has(o.id)&&(o.payment_method==='manual_transfer'||pmap[o.id]));
    paymentRoot.innerHTML=paymentOrders.length?paymentOrders.map(o=>{const buyer=o.buyer_id===user.id,p=pmap[o.id];let proof='';if(p?.proof_path){const safePath=String(p.proof_path).replace(/[^a-zA-Z0-9_./-]/g,'');proof='<button class="btn-light" type="button" onclick="openPaymentProof(\''+safePath+'\')">Buka bukti transfer</button>';}
@@ -1711,6 +1711,22 @@ async function submitProductReview(orderId,productId,sellerId){
  const review=prompt('Tulis ulasan singkat (opsional):')||'';
  try{const {error}=await kivantaSupabase.from('kivanta_product_reviews').insert({order_id:orderId,product_id:productId,buyer_id:user.id,seller_id:sellerId,rating,review_text:review.trim().slice(0,1000)||null});if(error)throw error;toast('Terima kasih, ulasan Anda tersimpan.');await loadTransactions();}
  catch(err){console.error(err);toast('Ulasan belum tersimpan: '+(err.message||'Coba lagi.'));}
+}
+
+
+async function deleteSellerReview(reviewId){
+ if(!kivantaSupabase||!user?.id){toast('Masuk ke akun penjual terlebih dahulu.');return;}
+ if(!confirm('Hapus ulasan ini? Ulasan yang dihapus tidak dapat dikembalikan.'))return;
+ try{
+  const {data:review,error:readError}=await kivantaSupabase.from('kivanta_product_reviews').select('id,order_id,seller_id').eq('id',reviewId).eq('seller_id',user.id).single();
+  if(readError)throw readError;
+  const {data:order,error:orderError}=await kivantaSupabase.from('kivanta_orders').select('id,order_status').eq('id',review.order_id).eq('seller_id',user.id).single();
+  if(orderError)throw orderError;
+  if(order.order_status!=='completed'){toast('Ulasan hanya dapat dihapus setelah pesanan selesai.');return;}
+  const {error}=await kivantaSupabase.from('kivanta_product_reviews').delete().eq('id',reviewId).eq('seller_id',user.id);
+  if(error)throw error;
+  toast('Ulasan berhasil dihapus.');await loadTransactions();
+ }catch(err){console.error('Gagal menghapus ulasan:',err);toast('Ulasan belum berhasil dihapus: '+(err.message||'Coba lagi.'));}
 }
 
 
