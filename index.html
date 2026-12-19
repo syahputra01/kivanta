@@ -136,6 +136,7 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
 <button type="button" class="market-category" onclick="selectMarketplaceCategory(this,'Jasa & Layanan')"><span>🧰</span><b>Jasa & Layanan</b></button>
 </div>
 <div class="market-sell-strip"><div><b>Punya produk untuk dijual?</b><p>Terbitkan produk menggunakan akun KIVANTA Anda.</p></div><button class="btn" type="button" onclick="toggleProductForm()">＋ Jual Produk</button></div>
+<div class="card section" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>Rekening & E-Wallet Penjual</b><p class="tiny" style="margin:4px 0 0">Atur tujuan pembayaran agar pembeli transfer ke rekening atau dompet digital Anda.</p></div><button class="btn-light" type="button" data-page="settings">Atur Pembayaran</button></div>
 <div id="marketProductForm" class="card section" hidden>
  <div class="title-row"><h2>Tambah Produk</h2><button class="btn-light" type="button" onclick="toggleProductForm(false)">Tutup</button></div>
  <form id="marketProductCreateForm" onsubmit="publishMarketplaceProduct(event)">
@@ -183,11 +184,11 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
   <button class="drawer-link" type="button" data-page="help">ⓘ　Bantuan & Dukungan　›</button>
  </div>
  <div class="card section" id="sellerPaymentSettingsCard">
-  <h2>Rekening untuk menerima pembayaran</h2>
-  <p class="tiny">Isi rekening milik Anda sebagai penjual. Rekening hanya ditampilkan kepada pembeli yang memiliki pesanan transfer dengan Anda.</p>
+  <h2>Rekening Bank / E-Wallet untuk menerima pembayaran</h2>
+  <p class="tiny">Isi tujuan pembayaran milik Anda. Untuk bank, masukkan nama bank dan nomor rekening. Untuk E-Wallet, masukkan nama layanan dan nomor akun/HP yang terdaftar. Data hanya ditampilkan kepada pembeli yang memiliki pesanan transfer dengan Anda.</p>
   <form id="sellerPaymentSettingsForm" onsubmit="saveSellerPaymentSettings(event)">
-   <div class="field"><label for="sellerBankName">Nama bank / penyedia pembayaran</label><input id="sellerBankName" maxlength="80" placeholder="Contoh: BRI, BCA, Mandiri" required></div>
-   <div class="field"><label for="sellerAccountNumber">Nomor rekening</label><input id="sellerAccountNumber" maxlength="50" inputmode="numeric" autocomplete="off" placeholder="Masukkan nomor rekening" required></div>
+   <div class="field"><label for="sellerBankName">Nama bank atau E-Wallet</label><input id="sellerBankName" maxlength="80" placeholder="Contoh: BRI, BCA, Mandiri, DANA, OVO, GoPay" required></div>
+   <div class="field"><label for="sellerAccountNumber">Nomor rekening atau nomor HP E-Wallet</label><input id="sellerAccountNumber" maxlength="50" inputmode="text" autocomplete="off" placeholder="Masukkan nomor rekening / nomor HP terdaftar" required></div>
    <div class="field"><label for="sellerAccountHolder">Nama pemilik rekening</label><input id="sellerAccountHolder" maxlength="120" placeholder="Sesuai nama di rekening" required></div>
    <div class="field"><label for="sellerProofRequired">Ketentuan bukti transfer</label><select id="sellerProofRequired"><option value="true">Wajib diunggah oleh pembeli</option><option value="false">Tidak wajib (pembeli boleh mengirim tanpa foto)</option></select></div>
    <button class="btn" id="saveSellerPaymentSettingsButton" type="submit" style="width:100%">Simpan Rekening</button>
