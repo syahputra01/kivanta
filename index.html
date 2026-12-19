@@ -1080,6 +1080,9 @@ document.getElementById('loginForm').onsubmit=async e=>{
   user={...user,id:authUser.id,name:authUser.user_metadata?.full_name||authUser.email?.split('@')[0]||'Anggota KIVANTA',email:authUser.email||'',bio:user.bio||'',avatarPath:'',avatarData:''};
   localStorage.setItem('kv_user',JSON.stringify(user));
   startInboxNotifications();
+  // Mulai ambil postingan segera setelah sesi diketahui; jangan menunggu profil/foto.
+  const feedLoadPromise=loadCloudPosts();
+  if(typeof render==='function')render();
   let profile=null;
   try{
    const profileResult=await kivantaSupabase.from('profiles').select('id,full_name,bio,avatar_url').eq('id',authUser.id).maybeSingle();
@@ -1095,7 +1098,7 @@ document.getElementById('loginForm').onsubmit=async e=>{
    }
   }
   if(typeof render==='function')render();
-  await loadCloudPosts();
+  await feedLoadPromise;
  }catch(error){console.warn('Pemulihan sesi KIVANTA:',error);}
 })();
 // Pantau perubahan sesi agar postingan anggota dimuat otomatis ketika sesi
