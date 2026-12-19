@@ -434,16 +434,23 @@ async function loadCloudPosts(){
    rows=reloaded||[];
   }
   if(!rows.length){posts=KIVANTA_DEMO_POSTS.map(p=>({...p}));render();return;}
+  // Tampilkan isi postingan segera setelah data utama diterima.
+  // Komentar, suka, dan foto profil dilengkapi menyusul agar tidak menahan Beranda.
+  posts=rows.map(row=>{
+   let videoUrl='',imageUrl='';
+   if(row.video_path){const {data}=kivantaSupabase.storage.from('post-videos').getPublicUrl(row.video_path);videoUrl=data?.publicUrl||'';}
+   if(row.image_path){const {data}=kivantaSupabase.storage.from('post-images').getPublicUrl(row.image_path);imageUrl=data?.publicUrl||'';}
+   return {id:row.id,authorId:row.author_id,name:row.author_name||'Anggota KIVANTA',avatarUrl:'',time:formatPostTime(row.created_at),text:row.content||'',cat:row.category||'Umum',kind:'',likes:0,comments:0,commentList:[],videoPath:row.video_path||'',videoUrl,videoName:row.video_path?row.video_path.split('/').pop():'',imagePath:row.image_path||'',imageUrl,likedByMe:false};
+  });
+  render();
   const ids=rows.map(x=>x.id);
   const [{data:comments,error:ce},{data:likes,error:le}]=await Promise.all([
    kivantaSupabase.from('kivanta_post_comments').select('id,post_id,author_name,content,created_at').in('post_id',ids).order('created_at',{ascending:true}),
    kivantaSupabase.from('kivanta_post_likes').select('post_id,user_id').in('post_id',ids)
   ]);
-  // Kegagalan data tambahan (suka/komentar) tidak boleh menyembunyikan postingan.
   if(ce)console.warn('Komentar belum dapat dimuat:',ce);
   if(le)console.warn('Suka belum dapat dimuat:',le);
   const safeComments=ce?[]:(comments||[]),safeLikes=le?[]:(likes||[]);
-  // Ambil foto profil penulis dari tabel profil agar avatar pada postingan tidak hanya berupa inisial.
   const authorIds=[...new Set(rows.map(row=>row.author_id).filter(Boolean))];
   const authorAvatarMap={};
   if(authorIds.length){
@@ -456,13 +463,10 @@ async function loadCloudPosts(){
     }));
    }catch(profileError){console.warn('Data foto profil penulis belum dapat dimuat:',profileError);}
   }
-  posts=rows.map(row=>{
-   const postComments=safeComments.filter(c=>c.post_id===row.id).map(c=>({name:c.author_name,text:c.content,time:formatPostTime(c.created_at)}));
-   const postLikes=safeLikes.filter(l=>l.post_id===row.id);
-   let videoUrl='',imageUrl='';
-   if(row.video_path){const {data}=kivantaSupabase.storage.from('post-videos').getPublicUrl(row.video_path);videoUrl=data?.publicUrl||'';}
-   if(row.image_path){const {data}=kivantaSupabase.storage.from('post-images').getPublicUrl(row.image_path);imageUrl=data?.publicUrl||'';}
-   return {id:row.id,authorId:row.author_id,name:row.author_name||'Anggota KIVANTA',avatarUrl:authorAvatarMap[row.author_id]||'',time:formatPostTime(row.created_at),text:row.content||'',cat:row.category||'Umum',kind:'',likes:postLikes.length,comments:postComments.length,commentList:postComments,videoPath:row.video_path||'',videoUrl,videoName:row.video_path?row.video_path.split('/').pop():'',imagePath:row.image_path||'',imageUrl,likedByMe:postLikes.some(l=>l.user_id===user.id)};
+  posts=posts.map(post=>{
+   const postComments=safeComments.filter(c=>c.post_id===post.id).map(c=>({name:c.author_name,text:c.content,time:formatPostTime(c.created_at)}));
+   const postLikes=safeLikes.filter(l=>l.post_id===post.id);
+   return {...post,avatarUrl:authorAvatarMap[post.authorId]||'',likes:postLikes.length,comments:postComments.length,commentList:postComments,likedByMe:postLikes.some(l=>l.user_id===user.id)};
   });
   render();
   if(location.hash.startsWith('#post-')){const target=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(target)setTimeout(()=>target.scrollIntoView({behavior:'smooth',block:'center'}),150);}
