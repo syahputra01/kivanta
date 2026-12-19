@@ -262,7 +262,7 @@ const KIVANTA_DEMO_POSTS=[
 // Ambil salinan data lama sebelum proses pemuatan server berjalan. Ini memungkinkan migrasi
 // postingan V5.24.1 yang masih tersimpan di localStorage browser yang sama.
 const KIVANTA_LEGACY_POSTS=readLocal('kv_posts',null);
-let posts=Array.isArray(KIVANTA_LEGACY_POSTS)&&KIVANTA_LEGACY_POSTS.length?KIVANTA_LEGACY_POSTS:KIVANTA_DEMO_POSTS.map(p=>({...p}));
+let posts=Array.isArray(KIVANTA_LEGACY_POSTS)&&KIVANTA_LEGACY_POSTS.length?KIVANTA_LEGACY_POSTS:[];
 const communities=[
 ['☕','Petani Kopi Indonesia','32 rb anggota','Berbagi ilmu dan pengalaman kopi.'],
 ['🌾','Sahabat Tani','28 rb anggota','Cerita, belajar, dan inovasi pertanian.'],
@@ -399,7 +399,7 @@ function profilePosts(){
  return mine;
 }
 function renderFeed(){
- document.getElementById('feed').innerHTML=posts.map(postCard).join('');
+ document.getElementById('feed').innerHTML=posts.length?posts.map(postCard).join(''):'<div class="mutedbox">Memuat postingan anggota KIVANTA...</div>';
  const videoArea=document.getElementById('videoContent');if(videoArea){const clips=posts.filter(p=>p.videoUrl);videoArea.innerHTML=clips.length?clips.map(p=>`<div class="section"><b>${escapeHTML(p.name||'Anggota KIVANTA')}</b><div class="tiny">${escapeHTML(p.time||'Baru saja')}</div><video controls playsinline preload="none" style="width:100%;max-height:420px;background:#101b3c;border-radius:14px;margin-top:8px"><source src="${escapeHTML(p.videoUrl)}" type="${kvPostVideoMime(p.videoName||p.videoPath||p.videoUrl)}">Browser Anda tidak mendukung pemutar video ini.</video><p>${escapeHTML(p.text||'')}</p></div>`).join(''):'<p class="mutedbox">Belum ada video yang tersedia.</p>'; }
  const owner=activeProfileName||user.name;
  const mine=profilePosts();
@@ -1070,7 +1070,7 @@ document.getElementById('loginForm').onsubmit=async e=>{
   const {data,error:sessionError}=await kivantaSupabase.auth.getSession();
   if(sessionError)throw sessionError;
   const authUser=data.session?.user;
-  if(!authUser)return;
+  if(!authUser){if(!posts.length){posts=KIVANTA_DEMO_POSTS.map(p=>({...p}));if(typeof render==='function')render();}return;}
   // Simpan ID sesi lebih dahulu agar pemuatan postingan tetap dapat berjalan
   // walaupun tabel profil atau penyimpanan foto sedang bermasalah.
   user={...user,id:authUser.id,name:authUser.user_metadata?.full_name||authUser.email?.split('@')[0]||'Anggota KIVANTA',email:authUser.email||'',bio:user.bio||'',avatarPath:'',avatarData:''};
