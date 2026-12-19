@@ -600,7 +600,7 @@ async function submitComment(e,i){
  }catch(error){console.error(error);toast('Komentar gagal disimpan. Periksa kebijakan database.');}
 }
 async function kvCompressVideoForUpload(file,onProgress){
- if(!file||file.size<=12*1024*1024)return file;
+ if(!file||file.size<=20*1024*1024)return file;
  if(typeof MediaRecorder==='undefined'||!HTMLCanvasElement.prototype.captureStream)return file;
  const video=document.createElement('video');video.muted=false;video.volume=1;video.playsInline=true;video.preload='auto';
  const objectUrl=URL.createObjectURL(file);let sourceStream=null,canvasStream=null,raf=0;
