@@ -1456,7 +1456,7 @@ function renderMarketplaceProducts(){
  if(!rows.length){list.innerHTML='<div class="card market-empty"><div class="market-empty-icon">📦</div><h3>Belum ada produk yang ditampilkan</h3><p>Produk yang diterbitkan penjual akan muncul di sini.</p><span class="tiny">Coba kategori lain atau terbitkan produk pertama KIVANTA.</span></div>';return;}
  list.innerHTML=rows.map(p=>{
   const url=p.image_path?kivantaSupabase.storage.from('marketplace-products').getPublicUrl(p.image_path).data.publicUrl:'';
-  return `<article class="market-product-card">${url?`<img src="${escapeHTML(url)}" alt="${escapeHTML(p.title)}" loading="lazy">`:'<div class="market-empty-icon">📦</div>'}<div class="market-product-body"><span class="market-product-tag">${escapeHTML(p.category)}</span><h3>${escapeHTML(p.title)}</h3><div class="market-product-price">${formatRupiah(p.price)}</div><div class="market-product-meta">${p.review_count?'⭐ '+Number(p.review_avg).toFixed(1)+' ('+p.review_count+' ulasan)':'Belum ada ulasan'}</div><div class="market-product-meta">${escapeHTML(p.item_condition||'')} · Stok ${Number(p.stock)}</div><div class="market-product-meta">📍 ${escapeHTML(p.location||'Lokasi tidak dicantumkan')}</div><div class="market-product-meta">Penjual: ${escapeHTML(p.seller_name||'Penjual KIVANTA')}</div><button class="btn-light" type="button" style="width:100%;margin-top:12px" onclick="openProductDetail('${p.id}')">Lihat Detail</button>${p.seller_id===user?.id?'<button class="btn-light" type="button" style="width:100%;margin-top:8px" onclick="openEditProduct(\''+p.id+'\')">✏️ Edit Produk</button>':''}<button class="btn-light" type="button" data-contact-product="${p.id}" data-seller-id="${p.seller_id}" style="width:100%;margin-top:8px">💬 Hubungi Penjual</button><button class="btn" type="button" data-buy-product="${p.id}" style="width:100%;margin-top:8px">Beli / Pesan</button></div></article>`;
+  return `<article class="market-product-card">${url?`<img src="${escapeHTML(url)}" alt="${escapeHTML(p.title)}" loading="lazy">`:'<div class="market-empty-icon">📦</div>'}<div class="market-product-body"><span class="market-product-tag">${escapeHTML(p.category)}</span><h3>${escapeHTML(p.title)}</h3><div class="market-product-price">${formatRupiah(p.price)}</div><div class="market-product-meta">${p.review_count?'⭐ '+Number(p.review_avg).toFixed(1)+' ('+p.review_count+' ulasan)':'Belum ada ulasan'}</div><div class="market-product-meta">${escapeHTML(p.item_condition||'')} · Stok ${Number(p.stock)}</div><div class="market-product-meta">📍 ${escapeHTML(p.location||'Lokasi tidak dicantumkan')}</div><div class="market-product-meta">Penjual: ${escapeHTML(p.seller_name||'Penjual KIVANTA')}</div><button class="btn-light" type="button" style="width:100%;margin-top:12px" onclick="openProductDetail('${p.id}')">Lihat Detail</button>${p.seller_id===user?.id?'<button class="btn-light" type="button" style="width:100%;margin-top:8px" onclick="openEditProduct(\''+p.id+'\')">✏️ Edit Produk</button><button class="btn-light" type="button" style="width:100%;margin-top:8px;color:#b42318" onclick="deleteMarketplaceProduct(\''+p.id+'\')">🗑️ Hapus Produk</button>':''}<button class="btn-light" type="button" data-contact-product="${p.id}" data-seller-id="${p.seller_id}" style="width:100%;margin-top:8px">💬 Hubungi Penjual</button><button class="btn" type="button" data-buy-product="${p.id}" style="width:100%;margin-top:8px">Beli / Pesan</button></div></article>`;
  }).join('');
 }
 function openProductDetail(productId){
@@ -1496,6 +1496,19 @@ async function saveEditedProduct(event){
   closeEditProduct();toast('Produk berhasil diperbarui.');await loadMarketplaceProducts();
  }catch(err){if(newPath)await kivantaSupabase.storage.from('marketplace-products').remove([newPath]).catch(()=>{});console.error('Gagal mengedit produk:',err);toast('Produk belum berhasil diperbarui: '+(err.message||'Coba lagi.'));}
  finally{button.disabled=false;button.textContent='Simpan Perubahan';}
+}
+
+
+async function deleteMarketplaceProduct(productId){
+ if(!kivantaSupabase||!user?.id){toast('Silakan masuk ke akun penjual terlebih dahulu.');return;}
+ const product=marketplaceProducts.find(p=>p.id===productId);
+ if(!product||product.seller_id!==user.id){toast('Anda hanya dapat menghapus produk milik sendiri.');return;}
+ if(!confirm('Sembunyikan produk “'+product.title+'” dari Marketplace? Produk tidak dihapus permanen dan riwayat pesanan tetap dijaga.'))return;
+ try{
+  const {data,error}=await kivantaSupabase.from('kivanta_products').update({status:'deleted',updated_at:new Date().toISOString()}).eq('id',productId).eq('seller_id',user.id).eq('status','active').select('id').maybeSingle();
+  if(error)throw error;if(!data)throw new Error('Produk tidak berubah. Muat ulang katalog lalu coba lagi.');
+  toast('Produk berhasil dihapus dari tampilan Marketplace. Riwayat transaksi tetap tersimpan.');await loadMarketplaceProducts();
+ }catch(err){console.error('Gagal menghapus produk:',err);toast('Produk belum berhasil dihapus: '+(err.message||'Coba lagi.'));}
 }
 
 
