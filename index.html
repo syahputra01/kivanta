@@ -410,7 +410,8 @@ function formatPostTime(value){try{return new Date(value).toLocaleString('id-ID'
 async function loadCloudPosts(){
  if(!kivantaSupabase||!user.id)return;
  try{
-  try{await loadSavedPostIds();}catch(saveLoadError){console.warn('Daftar simpan belum dapat dimuat:',saveLoadError);}
+  // Daftar simpan tidak perlu ditunggu sebelum postingan utama ditampilkan.
+  loadSavedPostIds().catch(saveLoadError=>console.warn('Daftar simpan belum dapat dimuat:',saveLoadError));
   const {data:rows,error}=await kivantaSupabase.from('kivanta_posts').select('id,author_id,author_name,content,category,video_path,image_path,created_at').order('created_at',{ascending:false}).limit(100);
   if(error)throw error;
   // Jika tabel server masih kosong, pindahkan postingan lama dari browser ke server.
