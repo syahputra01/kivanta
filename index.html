@@ -1521,9 +1521,10 @@ async function saveEditedProduct(event){
  const button=document.getElementById('meSaveButton');button.disabled=true;button.textContent='Menyimpan...';let newPath=null;
  try{
   if(file){const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';newPath=user.id+'/'+createLocalUUID()+'.'+ext;const {error}=await kivantaSupabase.storage.from('marketplace-products').upload(newPath,file,{contentType:file.type,upsert:false});if(error)throw error;}
-  const updates={title,category,price,stock,item_condition:condition,location:location||null,description,status:stock>0?'active':'sold_out',updated_at:new Date().toISOString()};if(newPath)updates.image_path=newPath;
+  const updates={title,category,price,stock,item_condition:condition,location:location||null,description,status:p.status==='hidden'?'hidden':(stock>0?'active':'sold_out'),updated_at:new Date().toISOString()};if(newPath)updates.image_path=newPath;
   const {data,error}=await kivantaSupabase.from('kivanta_products').update(updates).eq('id',editingMarketplaceProductId).eq('seller_id',user.id).select('id').maybeSingle();
   if(error)throw error;if(!data)throw new Error('Perubahan tidak tersimpan. Periksa izin akun penjual.');
+  if(newPath&&p.image_path){const {error:oldImageError}=await kivantaSupabase.storage.from('marketplace-products').remove([p.image_path]);if(oldImageError)console.warn('Foto produk lama belum berhasil dibersihkan dari Storage:',oldImageError);}
   closeEditProduct();toast('Produk berhasil diperbarui.');await loadMarketplaceProducts();await loadSellerProducts();
  }catch(err){if(newPath)await kivantaSupabase.storage.from('marketplace-products').remove([newPath]).catch(()=>{});console.error('Gagal mengedit produk:',err);toast('Produk belum berhasil diperbarui: '+(err.message||'Coba lagi.'));}
  finally{button.disabled=false;button.textContent='Simpan Perubahan';}
