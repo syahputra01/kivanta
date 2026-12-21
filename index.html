@@ -1056,8 +1056,16 @@ async function getAvatarDisplayUrl(path){
 async function saveAuthenticatedProfile(authUser,details={}){
  const {data:existing,error:readError}=await kivantaSupabase.from('profiles').select('id,full_name,bio,avatar_url').eq('id',authUser.id).maybeSingle();
  if(readError)throw readError;
- const payload={id:authUser.id,full_name:details.name||existing?.full_name||authUser.user_metadata?.full_name||authUser.email?.split('@')[0]||'Anggota KIVANTA',bio:details.bio??existing?.bio??'',updated_at:new Date().toISOString()};
- const {data,error}=await kivantaSupabase.from('profiles').upsert({...payload,avatar_url:existing?.avatar_url||null},{onConflict:'id'}).select('id,full_name,bio,avatar_url').single();
+ const payload={full_name:details.name||existing?.full_name||authUser.user_metadata?.full_name||authUser.email?.split('@')[0]||'Anggota KIVANTA',bio:details.bio??existing?.bio??'',updated_at:new Date().toISOString()};
+ let data,error;
+ if(existing){
+  // Jangan gunakan upsert: pembatasan keamanan tidak memberi hak UPDATE pada kolom id.
+  const result=await kivantaSupabase.from('profiles').update(payload).eq('id',authUser.id).select('id,full_name,bio,avatar_url').single();
+  data=result.data;error=result.error;
+ }else{
+  const result=await kivantaSupabase.from('profiles').insert({id:authUser.id,...payload,avatar_url:null}).select('id,full_name,bio,avatar_url').single();
+  data=result.data;error=result.error;
+ }
  if(error)throw error;
  const avatarData=data.avatar_url?await getAvatarDisplayUrl(data.avatar_url):'';
  user={...user,id:authUser.id,name:data.full_name||payload.full_name,email:authUser.email||'',bio:data.bio||'',avatarPath:data.avatar_url||'',avatarData,createdAt:user.createdAt||new Date().toISOString()};
