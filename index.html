@@ -1116,7 +1116,10 @@ document.getElementById('loginForm').onsubmit=async e=>{
   if(!authUser){if(!posts.length){posts=KIVANTA_DEMO_POSTS.map(p=>({...p}));if(typeof render==='function')render();}return;}
   // Simpan ID sesi lebih dahulu agar pemuatan postingan tetap dapat berjalan
   // walaupun tabel profil atau penyimpanan foto sedang bermasalah.
-  user={...user,id:authUser.id,name:authUser.user_metadata?.full_name||authUser.email?.split('@')[0]||'Anggota KIVANTA',email:authUser.email||'',bio:user.bio||'',avatarPath:'',avatarData:''};
+  // Pertahankan cache profil lokal agar foto tidak berkedip menjadi inisial
+  // selama data profil dan URL foto terbaru sedang diambil.
+  const cachedProfile=readLocal('kv_user',null)||{};
+  user={...user,...cachedProfile,id:authUser.id,name:cachedProfile.name||authUser.user_metadata?.full_name||authUser.email?.split('@')[0]||'Anggota KIVANTA',email:authUser.email||cachedProfile.email||'',bio:cachedProfile.bio||'',avatarPath:cachedProfile.avatarPath||'',avatarData:cachedProfile.avatarData||''};
   localStorage.setItem('kv_user',JSON.stringify(user));
   startInboxNotifications();
   // Mulai ambil postingan segera setelah sesi diketahui; jangan menunggu profil/foto.
@@ -1130,11 +1133,14 @@ document.getElementById('loginForm').onsubmit=async e=>{
   }catch(profileError){console.warn('Data profil belum dapat dimuat:',profileError);}
   if(profile){
    user={...user,name:profile.full_name||user.name,bio:profile.bio||'',avatarPath:profile.avatar_url||''};
-   localStorage.setItem('kv_user',JSON.stringify(user));
    if(profile.avatar_url){
-    try{user.avatarData=await getAvatarDisplayUrl(profile.avatar_url);localStorage.setItem('kv_user',JSON.stringify(user));}
-    catch(avatarError){console.warn('Foto profil belum dapat dimuat:',avatarError);}
-   }
+    try{
+     // Perbarui URL bertanda tangan agar cache yang sudah kedaluwarsa tidak menetap.
+     const freshAvatarUrl=await getAvatarDisplayUrl(profile.avatar_url);
+     if(freshAvatarUrl)user.avatarData=freshAvatarUrl;
+    }catch(avatarError){console.warn('Foto profil belum dapat dimuat; memakai cache lokal bila masih berlaku:',avatarError);}
+   }else user.avatarData='';
+   localStorage.setItem('kv_user',JSON.stringify(user));
   }
   if(typeof render==='function')render();
   await feedLoadPromise;
