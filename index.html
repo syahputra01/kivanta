@@ -539,10 +539,14 @@ async function deleteProfilePhoto(e){
  if(!kivantaSupabase||!user.id){toast('Silakan masuk ke akun KIVANTA terlebih dahulu.');return;}
  try{
   const path=user.avatarPath||'';
-  if(path){const {error:removeError}=await kivantaSupabase.storage.from('avatars').remove([path]);if(removeError)throw removeError;}
+  // Putuskan rujukan foto di profil lebih dahulu agar kegagalan hapus file
+  // tidak membuat profil menunjuk ke foto yang sudah terhapus.
   const {error}=await kivantaSupabase.from('profiles').update({avatar_url:null,updated_at:new Date().toISOString()}).eq('id',user.id);
   if(error)throw error;
-  const updated={...user,avatarPath:'',avatarData:''};localStorage.setItem('kv_user',JSON.stringify(updated));user=updated;posts=posts.map(post=>post.authorId===user.id?{...post,avatarUrl:''}:post);render();
+  const updated={...user,avatarPath:'',avatarData:''};localStorage.setItem('kv_user',JSON.stringify(updated));user=updated;
+  posts=posts.map(post=>post.authorId===user.id?{...post,avatarUrl:''}:post);
+  if(path){const {error:removeError}=await kivantaSupabase.storage.from('avatars').remove([path]);if(removeError)console.warn('Foto lama sudah dilepas dari profil, tetapi file penyimpanan belum terhapus:',removeError);}
+  render();
   toast('Foto profil berhasil dihapus dari akun Anda.');
  }catch(err){console.error('Gagal menghapus foto profil:',err);showAuthError(err);}
 }
