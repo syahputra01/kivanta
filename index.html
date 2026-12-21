@@ -470,7 +470,7 @@ async function loadCloudPostsInternal(){
   posts=posts.map(post=>{
    const postComments=safeComments.filter(c=>c.post_id===post.id).map(c=>({name:c.author_name,text:c.content,time:formatPostTime(c.created_at)}));
    const postLikes=safeLikes.filter(l=>l.post_id===post.id);
-   return {...post,avatarUrl:(authorAvatarMap[post.authorId]||(post.authorId===user.id?user.avatarData:'' )||''),likes:postLikes.length,comments:postComments.length,commentList:postComments,likedByMe:postLikes.some(l=>l.user_id===user.id)};
+   return {...post,avatarUrl:(post.authorId===user.id&&user.avatarData?user.avatarData:(authorAvatarMap[post.authorId]||'')),likes:postLikes.length,comments:postComments.length,commentList:postComments,likedByMe:postLikes.some(l=>l.user_id===user.id)};
   });
   updateFeedPostMetadata();
   if(location.hash.startsWith('#post-')){const target=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(target)setTimeout(()=>target.scrollIntoView({behavior:'smooth',block:'center'}),150);}
