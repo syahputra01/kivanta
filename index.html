@@ -1759,11 +1759,9 @@ function submitTransferProof(id,amount){
    const file=picker.files?.[0];
    if(!file){toast('Tidak ada foto dipilih. Silakan tekan unggah bukti lagi.');return;}
    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){toast('Gunakan foto JPG, PNG, atau WEBP maksimal 5 MB.');return;}
-   const {data:order,error:orderError}=await kivantaSupabase.from('kivanta_orders').select('seller_id').eq('id',id).eq('buyer_id',user.id).single();
+   const {data:order,error:orderError}=await kivantaSupabase.from('kivanta_orders').select('payment_proof_required').eq('id',id).eq('buyer_id',user.id).single();
    if(orderError)throw orderError;
-   const {data:setting,error:settingError}=await kivantaSupabase.from('kivanta_seller_payment_settings').select('proof_required').eq('seller_id',order.seller_id).maybeSingle();
-   if(settingError)throw settingError;
-   const required=setting?.proof_required??true;
+   const required=order.payment_proof_required??true;
    if(!required&&!confirm('Penjual tidak mewajibkan foto bukti. Apakah Anda tetap ingin mengunggah foto ini?'))return;
    const ref=prompt('Nomor referensi transfer (opsional):')||'';
    const note=prompt('Catatan tambahan (opsional):')||'';
