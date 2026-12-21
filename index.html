@@ -542,7 +542,7 @@ async function deleteProfilePhoto(e){
   if(path){const {error:removeError}=await kivantaSupabase.storage.from('avatars').remove([path]);if(removeError)throw removeError;}
   const {error}=await kivantaSupabase.from('profiles').update({avatar_url:null,updated_at:new Date().toISOString()}).eq('id',user.id);
   if(error)throw error;
-  const updated={...user,avatarPath:'',avatarData:''};localStorage.setItem('kv_user',JSON.stringify(updated));user=updated;render();
+  const updated={...user,avatarPath:'',avatarData:''};localStorage.setItem('kv_user',JSON.stringify(updated));user=updated;posts=posts.map(post=>post.authorId===user.id?{...post,avatarUrl:''}:post);render();
   toast('Foto profil berhasil dihapus dari akun Anda.');
  }catch(err){console.error('Gagal menghapus foto profil:',err);showAuthError(err);}
 }
@@ -1185,7 +1185,7 @@ async function handleProfilePhotoChange(input){
   const path=user.id+'/'+Date.now()+'.jpg';
   const {error:uploadError}=await kivantaSupabase.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg',upsert:true});if(uploadError)throw uploadError;
   const {error:updateError}=await kivantaSupabase.from('profiles').update({avatar_url:path,updated_at:new Date().toISOString()}).eq('id',user.id);if(updateError){await kivantaSupabase.storage.from('avatars').remove([path]);throw updateError;}
-  const avatarData=await getAvatarDisplayUrl(path);user={...user,avatarPath:path,avatarData};localStorage.setItem('kv_user',JSON.stringify(user));render();toast('Foto profil tersimpan di akun KIVANTA dan dapat dibuka di perangkat lain.');
+  const avatarData=await getAvatarDisplayUrl(path);user={...user,avatarPath:path,avatarData};localStorage.setItem('kv_user',JSON.stringify(user));posts=posts.map(post=>post.authorId===user.id?{...post,avatarUrl:avatarData}:post);render();toast('Foto profil tersimpan di akun KIVANTA dan dapat dibuka di perangkat lain.');
  }catch(err){console.error('Gagal mengunggah foto profil:',err);showAuthError(err);}
  finally{input.value='';}
 }
