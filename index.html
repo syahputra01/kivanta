@@ -376,20 +376,22 @@ try{
  window.addEventListener('popstate',event=>{
   const state=event.state||{};
   const page=state.kivantaPage;
-  // Pengaman Android: bila tombol Kembali melewati entri kategori dan langsung
-  // menuju halaman sebelumnya, kembalikan dulu ke Marketplace.
+  const detail=document.getElementById('marketProductDetail');
+  // Tutup detail terlebih dahulu; tombol Kembali tidak boleh meninggalkan Marketplace.
+  if(detail&&!detail.hidden)closeProductDetail();
+  // Jika riwayat kembali dari kategori ke halaman sebelumnya, tampilkan Semua Produk dulu.
   if(currentPage==='marketplace'&&page!=='marketplace'&&marketplaceCategory!=='Semua Produk'){
    const allButton=[...document.querySelectorAll('.market-category')].find(el=>el.textContent.includes('Semua Produk'));
    selectMarketplaceCategory(allButton,'Semua Produk',true);
    try{history.pushState({kivantaPage:'marketplace'},'',location.pathname+location.search+'#kvpage=marketplace');}catch(_){}
    return;
   }
-  if(page&&document.getElementById(page)&&page!==currentPage)showPage(page);
-  else if(page==='marketplace'&&currentPage==='marketplace'){
+  if(page==='marketplace'){
+   if(currentPage!=='marketplace')showPage('marketplace');
    const category=state.kivantaMarketCategory||'Semua Produk';
    const button=[...document.querySelectorAll('.market-category')].find(el=>el.textContent.trim().includes(category));
    selectMarketplaceCategory(button,category,true);
-  }
+  }else if(page&&document.getElementById(page)&&page!==currentPage)showPage(page);
   else if(!page&&currentPage!=='home'&&document.getElementById('home'))showPage('home');
  });
 }catch(_){ }
@@ -1719,9 +1721,19 @@ function openProductDetail(productId){
  const ownProduct=product.seller_id===user?.id;
  content.innerHTML=(imageUrl?'<img class="market-detail-image" src="'+escapeHTML(imageUrl)+'" alt="'+escapeHTML(product.title)+'">':'<div class="market-empty-icon">📦</div>')+
   '<span class="market-product-tag">'+escapeHTML(product.category)+'</span><h2 style="margin:10px 0 6px">'+escapeHTML(product.title)+'</h2><div class="market-product-price" style="font-size:22px">'+formatRupiah(product.price)+'</div><div class="market-product-meta" style="font-size:13px;margin-top:10px">'+(product.review_count?'⭐ '+Number(product.review_avg).toFixed(1)+' dari '+product.review_count+' ulasan':'Belum ada ulasan')+'</div>'+(product.review_samples?.length?'<div class="card" style="margin-top:12px;padding:13px"><b>Ulasan Pembeli</b>'+product.review_samples.map(r=>'<div style="border-top:1px solid #e5eaf5;margin-top:9px;padding-top:9px"><div class="market-product-meta">⭐ '+Number(r.rating)+'/5 · '+new Date(r.created_at).toLocaleDateString('id-ID')+'</div><p style="margin:5px 0">'+escapeHTML(r.review_text||'Pembeli memberikan penilaian tanpa komentar.')+'</p></div>').join('')+'</div>':'')+'<div class="market-detail-description" style="margin-top:14px">'+escapeHTML(product.description||'Penjual belum menambahkan deskripsi.')+'</div><div class="card" style="margin-top:14px;padding:13px"><div class="market-product-meta">Kondisi: <b>'+escapeHTML(product.item_condition||'Tidak dicantumkan')+'</b></div><div class="market-product-meta">Stok: <b>'+Number(product.stock)+'</b></div><div class="market-product-meta">Lokasi: <b>'+escapeHTML(product.location||'Tidak dicantumkan')+'</b></div><div class="market-product-meta">Penjual: <b>'+escapeHTML(product.seller_name||'Penjual KIVANTA')+'</b></div></div><div class="market-detail-actions"><button class="btn-light" type="button" '+(ownProduct?'disabled':'')+' data-contact-product="'+product.id+'" data-seller-id="'+product.seller_id+'" onclick="closeProductDetail()">💬 Hubungi Penjual</button><button class="btn" type="button" '+(ownProduct||Number(product.stock)<1?'disabled':'')+' data-buy-product="'+product.id+'" onclick="closeProductDetail()">Beli / Pesan</button></div>';
+ if(!(history.state&&history.state.kivantaProductDetail===productId)){
+  try{history.pushState({kivantaPage:'marketplace',kivantaMarketCategory:marketplaceCategory,kivantaProductDetail:productId},'',location.pathname+location.search+'#kvpage=marketplace&category='+encodeURIComponent(marketplaceCategory)+'&product='+encodeURIComponent(productId));}catch(_){}
+ }
  overlay.hidden=false;document.body.style.overflow='hidden';
 }
-function closeProductDetail(){const overlay=document.getElementById('marketProductDetail');if(overlay)overlay.hidden=true;document.body.style.overflow='';}
+function closeProductDetail(){
+ const overlay=document.getElementById('marketProductDetail');
+ if(overlay&&!overlay.hidden){
+  if(history.state&&history.state.kivantaProductDetail){history.back();return;}
+  overlay.hidden=true;
+ }
+ document.body.style.overflow='';
+}
 let editingMarketplaceProductId=null;
 function openEditProduct(productId){
  const p=sellerMarketplaceProducts.find(x=>x.id===productId)||marketplaceProducts.find(x=>x.id===productId);
