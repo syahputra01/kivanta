@@ -58,6 +58,7 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
 <aside class="drawer" id="appDrawer" aria-label="Menu KIVANTA">
  <div class="drawer-head"><div class="brand"><div class="logo">K</div><div>KIVANTA<small>Satu Dunia. Satu Platform.</small></div></div><button class="circle" id="closeMenu">✕</button></div>
  <div class="card" style="background:linear-gradient(120deg,#edf8ff,#f1eaff)"><b>Jelajahi KIVANTA</b><p class="tiny">Temukan orang, komunitas, dan percakapan baru.</p><div class="auth-actions"><button class="btn" data-page="register">Daftar</button><button class="btn-light" data-page="login">Masuk</button></div></div>
+ <button class="drawer-link" type="button" id="openAccountSwitcher">⇄　Ganti Akun</button>
  <div class="drawer-group">MENU UTAMA</div>
  <button class="drawer-link" data-page="home">⌂　Beranda</button><button class="drawer-link" data-page="savedPosts">♧　Postingan Tersimpan</button><button class="drawer-link" data-page="discover">⌕　Temukan</button><button class="drawer-link" data-page="communities">👥　Komunitas</button><button class="drawer-link" data-page="messages">💬　Pesan</button><button class="drawer-link" data-page="notifications">♧　Notifikasi</button>
  <div class="drawer-group">JELAJAHI</div>
@@ -66,6 +67,14 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
  <button class="drawer-link" data-page="profile">♙　Profil</button><button class="drawer-link" data-page="settings">⚙　Pengaturan</button><button class="drawer-link" data-page="help">ⓘ　Bantuan & Dukungan</button>
  <p class="tiny" style="margin:18px 8px">Prototipe KIVANTA · V5.24.33 - Komunitas dan Acara Online</p>
 </aside>
+<div id="accountSwitchOverlay" class="market-detail-overlay" hidden>
+ <div class="market-detail-box" role="dialog" aria-modal="true" aria-labelledby="accountSwitchTitle">
+  <div class="title-row"><h2 id="accountSwitchTitle">Ganti Akun</h2><button class="btn-light" type="button" id="closeAccountSwitch">Tutup ✕</button></div>
+  <p class="tiny">Pilih akun yang sudah ditambahkan pada perangkat ini.</p>
+  <div id="savedAccountList"></div>
+  <button class="btn" type="button" id="addAnotherAccount" style="width:100%;margin-top:12px">＋ Tambah Akun</button>
+ </div>
+</div>
 <main>
 <section id="home" class="page active">
 <div class="storyrow">
@@ -287,6 +296,7 @@ if(logoutButton){logoutButton.addEventListener('click',async()=>{
  if(!kivantaSupabase){toast('Layanan akun belum termuat. Muat ulang halaman lalu coba lagi.');return;}
  const originalText=logoutButton.textContent;logoutButton.disabled=true;logoutButton.textContent='Keluar...';
  try{
+  const activeId=user?.id;const remainingAccounts=readSavedAccounts().filter(a=>a.id!==activeId);localStorage.setItem(KV_ACCOUNT_LIST_KEY,JSON.stringify(remainingAccounts));
   const {error}=await kivantaSupabase.auth.signOut();
   if(error)throw error;
   localStorage.removeItem('kv_user');
@@ -296,9 +306,58 @@ if(logoutButton){logoutButton.addEventListener('click',async()=>{
  finally{logoutButton.disabled=false;logoutButton.textContent=originalText;}
 });}
 
+// Pengelola akun tersimpan pada perangkat ini. Token sesi dikelola oleh Supabase Auth.
+const KV_ACCOUNT_LIST_KEY='kv_saved_accounts_v1';
+function readSavedAccounts(){const value=readLocal(KV_ACCOUNT_LIST_KEY,[]);return Array.isArray(value)?value.filter(x=>x&&x.id&&x.session?.refresh_token):[];}
+async function rememberCurrentAccount(){
+ if(!kivantaSupabase)return;
+ try{
+  const {data,error}=await kivantaSupabase.auth.getSession();
+  if(error||!data.session?.user)return;
+  const session=data.session, profile=readLocal('kv_user',null)||user||{};
+  const accounts=readSavedAccounts().filter(x=>x.id!==session.user.id);
+  accounts.unshift({id:session.user.id,email:session.user.email||profile.email||'',name:profile.name||session.user.user_metadata?.full_name||session.user.email||'Anggota KIVANTA',profile,session,savedAt:new Date().toISOString()});
+  localStorage.setItem(KV_ACCOUNT_LIST_KEY,JSON.stringify(accounts.slice(0,5)));
+ }catch(error){console.warn('Sesi akun belum dapat disimpan untuk perpindahan:',error);}
+}
+function closeAccountSwitcher(){const overlay=document.getElementById('accountSwitchOverlay');if(overlay)overlay.hidden=true;}
+async function openAccountSwitcher(){
+ const overlay=document.getElementById('accountSwitchOverlay'),list=document.getElementById('savedAccountList');
+ if(!overlay||!list)return;
+ await rememberCurrentAccount();
+ const accounts=readSavedAccounts(),activeId=user?.id;
+ list.innerHTML=accounts.length?accounts.map(a=>'<button type="button" class="drawer-link" data-switch-account="'+escapeHTML(a.id)+'" style="border:1px solid #e8edf5;border-radius:12px;margin:8px 0;padding:14px"><span style="font-size:24px">👤</span><span style="display:block;text-align:left;flex:1"><b>'+escapeHTML(a.name||a.email||'Anggota KIVANTA')+'</b><small style="display:block;color:#75819a;font-weight:500">'+escapeHTML(a.email||'')+'</small></span>'+(a.id===activeId?'<span style="color:#16834b;font-size:12px">Sedang aktif</span>':'<span>›</span>')+'</button>').join(''):'<p class="tiny">Belum ada akun tersimpan. Gunakan Tambah Akun untuk masuk dengan akun lain.</p>';
+ overlay.hidden=false;
+}
+async function switchSavedAccount(accountId){
+ const item=readSavedAccounts().find(a=>a.id===accountId);
+ if(!item||!kivantaSupabase){toast('Akun tersimpan tidak ditemukan.');return;}
+ if(accountId===user?.id){closeAccountSwitcher();toast('Akun ini sedang digunakan.');return;}
+ const buttons=document.querySelectorAll('[data-switch-account]');buttons.forEach(b=>b.disabled=true);
+ try{
+  await rememberCurrentAccount();
+  const {data,error}=await kivantaSupabase.auth.setSession({access_token:item.session.access_token,refresh_token:item.session.refresh_token});
+  if(error)throw error;
+  if(!data.user)throw new Error('Sesi akun tidak dapat dipulihkan. Silakan masuk kembali.');
+  user={...(item.profile||{}),id:data.user.id,email:data.user.email||item.email||''};
+  localStorage.setItem('kv_user',JSON.stringify(user));
+  await saveAuthenticatedProfile(data.user);
+  closeAccountSwitcher();render();showPage('home');
+  toast('Berhasil berpindah ke akun '+(user.name||user.email)+'.');
+ }catch(error){
+  console.error('Ganti akun gagal:',error);
+  toast('Sesi akun ini sudah tidak berlaku. Silakan tambah akun dan masuk kembali.');
+ }finally{document.querySelectorAll('[data-switch-account]').forEach(b=>b.disabled=false);}
+}
 function closeMenu(){document.getElementById('appDrawer').classList.remove('open');document.getElementById('menuBackdrop').classList.remove('open')}
 document.getElementById('openMenu').onclick=()=>{document.getElementById('appDrawer').classList.add('open');document.getElementById('menuBackdrop').classList.add('open')};
 document.getElementById('closeMenu').onclick=closeMenu;document.getElementById('menuBackdrop').onclick=closeMenu;
+document.getElementById('openAccountSwitcher')?.addEventListener('click',()=>{closeMenu();openAccountSwitcher();});
+document.getElementById('closeAccountSwitch')?.addEventListener('click',closeAccountSwitcher);
+document.getElementById('accountSwitchOverlay')?.addEventListener('click',e=>{if(e.target.id==='accountSwitchOverlay')closeAccountSwitcher();});
+document.getElementById('savedAccountList')?.addEventListener('click',e=>{const b=e.target.closest('[data-switch-account]');if(b)switchSavedAccount(b.dataset.switchAccount);});
+document.getElementById('addAnotherAccount')?.addEventListener('click',async()=>{await rememberCurrentAccount();closeAccountSwitcher();go('login');toast('Masuk dengan akun lain. Akun sebelumnya tetap tersimpan di perangkat ini.');});
+
 localStorage.removeItem('kv_unread_notifications');
 let currentPage='home';
 function showPage(id){if(!document.getElementById(id))return;if(id!=='messages'&&typeof activeChatId!=='undefined'&&activeChatId)closeChat();if(id==='notifications'){renderNotifications();}closeMenu();document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.bottom [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));currentPage=id;window.scrollTo(0,0);render();if(id==='discover')renderDiscover();if(id==='savedPosts')loadSavedPosts();if(id==='marketplace'){loadMarketplaceProducts();loadSellerProducts();}if(id==='messages')loadConversations();if(id==='transactions')loadTransactions();if(id==='settings')loadSellerPaymentSettings();}
@@ -1176,6 +1235,7 @@ async function saveAuthenticatedProfile(authUser,details={}){
  const avatarData=data.avatar_url?await getAvatarDisplayUrl(data.avatar_url):'';
  user={...user,id:authUser.id,name:data.full_name||payload.full_name,email:authUser.email||'',bio:data.bio||'',avatarPath:data.avatar_url||'',avatarData,coverPath:data.cover_url&&!String(data.cover_url).startsWith('text:')?data.cover_url:'',coverText:String(data.cover_url||'').startsWith('text:')?String(data.cover_url).slice(5):'',createdAt:user.createdAt||new Date().toISOString()};
  localStorage.setItem('kv_user',JSON.stringify(user));
+ await rememberCurrentAccount();
  startInboxNotifications();
  await loadCloudPosts();
 }
@@ -1183,6 +1243,7 @@ function showAuthError(error){const message=error?.message||'Terjadi kesalahan. 
 document.getElementById('registerForm').onsubmit=async e=>{
  e.preventDefault();
  if(!kivantaSupabase){toast('Layanan akun belum termuat. Periksa koneksi internet lalu muat ulang halaman.');return;}
+ await rememberCurrentAccount();
  const name=document.getElementById('regName').value.trim();
  const email=document.getElementById('regEmail').value.trim().toLowerCase();
  const password=document.getElementById('regPassword').value;
@@ -1201,6 +1262,7 @@ document.getElementById('registerForm').onsubmit=async e=>{
 document.getElementById('loginForm').onsubmit=async e=>{
  e.preventDefault();
  if(!kivantaSupabase){toast('Layanan akun belum termuat. Periksa koneksi internet lalu muat ulang halaman.');return;}
+ await rememberCurrentAccount();
  const email=document.getElementById('loginEmail').value.trim().toLowerCase();
  const password=document.getElementById('loginPassword').value;
  const button=document.querySelector('#loginForm button[type=submit],#loginForm button:not([type])');button.disabled=true;button.textContent='Memeriksa akun...';
