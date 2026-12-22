@@ -366,7 +366,7 @@ function showPage(id){if(!document.getElementById(id))return;if(id!=='messages'&
 function go(id){
  if(!document.getElementById(id))return;
  if(id===currentPage){closeMenu();return;}
- try{history.pushState({kivantaPage:id},'',location.href);}catch(_){ }
+ try{history.pushState({kivantaPage:id},'',location.pathname+location.search+'#kvpage='+encodeURIComponent(id));}catch(_){ }
  showPage(id);
 }
 // Halaman awal menjadi titik dasar riwayat. Popstate hanya menampilkan halaman,
@@ -381,7 +381,7 @@ try{
   if(currentPage==='marketplace'&&page!=='marketplace'&&marketplaceCategory!=='Semua Produk'){
    const allButton=[...document.querySelectorAll('.market-category')].find(el=>el.textContent.includes('Semua Produk'));
    selectMarketplaceCategory(allButton,'Semua Produk',true);
-   try{history.pushState({kivantaPage:'marketplace'},'',location.href);}catch(_){}
+   try{history.pushState({kivantaPage:'marketplace'},'',location.pathname+location.search+'#kvpage=marketplace');}catch(_){}
    return;
   }
   if(page&&document.getElementById(page)&&page!==currentPage)showPage(page);
@@ -1643,7 +1643,7 @@ let marketplaceProducts=[];
 let sellerMarketplaceProducts=[];
 function selectMarketplaceCategory(button,category,fromHistory=false){
  if(!fromHistory&&currentPage==='marketplace'){
-  try{history.pushState({kivantaPage:'marketplace',kivantaMarketCategory:category},'',location.href);}catch(_){}
+  try{history.pushState({kivantaPage:'marketplace',kivantaMarketCategory:category},'',location.pathname+location.search+'#kvpage=marketplace&category='+encodeURIComponent(category));}catch(_){}
  }
  document.querySelectorAll('.market-category').forEach(el=>el.classList.remove('selected'));
  if(button)button.classList.add('selected');
