@@ -996,7 +996,7 @@ async function loadConversations(){
    const partner=c.buyer_id===user.id?c.seller_id:c.buyer_id;
    return (names[partner]||'').toLowerCase().includes(q)||(titles[c.product_id]||'').toLowerCase().includes(q);
   });
-  if(!filtered.length){list.innerHTML='<div class="tiny">Belum ada percakapan. Buka Marketplace dan pilih Hubungi Penjual pada produk.</div>';return;}
+  if(!filtered.length){list.innerHTML='<div class="tiny">Belum ada percakapan. Kunjungi profil anggota lain lalu tekan Kirim Pesan untuk memulai pesan pribadi.</div>';return;}
   list.innerHTML=filtered.map(c=>{
    const partner=c.buyer_id===user.id?c.seller_id:c.buyer_id;
    return `<button class="message" type="button" data-open-chat="${c.id}" data-partner-name="${escapeHTML(names[partner]||'Anggota KIVANTA')}" style="width:100%;text-align:left;border:0;background:transparent;color:inherit"><div class="avatar">💬</div><div class="grow"><b>${escapeHTML(names[partner]||'Anggota KIVANTA')}</b><div class="tiny">${escapeHTML(c.product_id?(titles[c.product_id]||'Percakapan produk'):'Pesan langsung antaranggota')}</div></div><span class="tiny">Buka</span></button>`;
@@ -1029,22 +1029,24 @@ async function startDirectMemberChat(targetId,partnerName){
  if(!kivantaSupabase||!user?.id){toast('Masuk ke akun KIVANTA terlebih dahulu untuk mengirim pesan.');go('login');return;}
  if(!targetId||targetId===user.id){toast('Akun anggota tidak ditemukan atau tidak dapat mengirim pesan kepada diri sendiri.');return;}
  try{
-  const {data:rows,error}=await kivantaSupabase.from('kivanta_conversations').select('id,buyer_id,seller_id').is('product_id',null).or('buyer_id.eq.'+user.id+',seller_id.eq.'+user.id);
+  // Cari percakapan langsung dengan pasangan akun yang tepat; jangan arahkan anggota ke Marketplace.
+  let {data:conversation,error}=await kivantaSupabase.from('kivanta_conversations').select('id,buyer_id,seller_id').is('product_id',null).eq('buyer_id',user.id).eq('seller_id',targetId).maybeSingle();
   if(error)throw error;
-  let conversation=(rows||[]).find(c=>(c.buyer_id===user.id&&c.seller_id===targetId)||(c.buyer_id===targetId&&c.seller_id===user.id));
+  if(!conversation){
+   const reverse=await kivantaSupabase.from('kivanta_conversations').select('id,buyer_id,seller_id').is('product_id',null).eq('buyer_id',targetId).eq('seller_id',user.id).maybeSingle();
+   if(reverse.error)throw reverse.error;
+   conversation=reverse.data;
+  }
   if(!conversation){
    const created=await kivantaSupabase.from('kivanta_conversations').insert({product_id:null,buyer_id:user.id,seller_id:targetId}).select('id,buyer_id,seller_id').single();
-   if(created.error){
-    const retry=await kivantaSupabase.from('kivanta_conversations').select('id,buyer_id,seller_id').is('product_id',null).or('buyer_id.eq.'+user.id+',seller_id.eq.'+user.id);
-    if(retry.error)throw created.error;
-    conversation=(retry.data||[]).find(c=>(c.buyer_id===user.id&&c.seller_id===targetId)||(c.buyer_id===targetId&&c.seller_id===user.id));
-    if(!conversation)throw created.error;
-   }else conversation=created.data;
+   if(created.error)throw created.error;
+   conversation=created.data;
   }
+  if(!conversation?.id)throw new Error('Percakapan pribadi belum berhasil dibuat.');
   go('messages');
-  await loadConversations();
   await openChat(conversation.id,partnerName||'Anggota KIVANTA');
- }catch(err){console.error('Gagal membuka pesan anggota:',err);toast('Percakapan belum dapat dibuka: '+(err.message||'Coba lagi.'));}
+  loadConversations().catch(err=>console.warn('Daftar pesan belum diperbarui:',err));
+ }catch(err){console.error('Gagal membuka pesan anggota:',err);toast('Pesan pribadi belum dapat dibuka: '+(err.message||'Periksa koneksi dan izin database.'));}
 }
 async function markActiveChatRead(id){try{if(kivantaSupabase&&id)await kivantaSupabase.rpc('kivanta_mark_messages_read',{p_conversation_id:id});}catch(err){console.warn('Penanda pesan dibaca tidak berhasil:',err);}}
 async function openChat(id,partnerName){
