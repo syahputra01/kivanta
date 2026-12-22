@@ -475,6 +475,8 @@ async function loadCloudPostsInternal(){
    const postLikes=safeLikes.filter(l=>l.post_id===post.id);
    return {...post,avatarUrl:(post.authorId===user.id&&user.avatarData?user.avatarData:(authorAvatarMap[post.authorId]||'')),likes:postLikes.length,comments:postComments.length,commentList:postComments,likedByMe:postLikes.some(l=>l.user_id===user.id)};
   });
+  // Re-render feed after server comments/likes are attached so they remain visible after refresh.
+  renderFeed();
   updateFeedPostMetadata();
   if(location.hash.startsWith('#post-')){const target=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(target)setTimeout(()=>target.scrollIntoView({behavior:'smooth',block:'center'}),150);}
  }catch(error){console.error('Gagal memuat postingan dari Supabase:',error);toast('Postingan server belum dapat dimuat. Periksa pengaturan database Supabase.');}
