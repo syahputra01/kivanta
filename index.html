@@ -2240,4 +2240,14 @@ const kvOldShowPage=showPage;
 showPage=function(id){kvOldShowPage(id);if(id==='communities')loadCommunityData();if(id==='events'){if(!kvCloudCommunities.length)loadCommunityData().then(loadEventsData);else loadEventsData();}};
 (async()=>{try{const a=await kvAuthUser();if(a){user.id=a.id;await loadCommunityData();}}catch(e){console.warn('Inisialisasi komunitas:',e);}})();
 
+
+// Navigasi Pesan dari Beranda, menu samping, dan navigasi bawah dipastikan
+// selalu membuka halaman percakapan KIVANTA, bukan halaman Marketplace.
+document.addEventListener('click',function(event){
+ const button=event.target instanceof Element?event.target.closest('[data-page="messages"]'):null;
+ if(!button)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ go('messages');
+},true);
 </script></body></html>
