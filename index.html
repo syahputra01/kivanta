@@ -374,8 +374,14 @@ function go(id){
 try{
  if(!history.state||!history.state.kivantaPage)history.replaceState({kivantaPage:currentPage},'',location.href);
  window.addEventListener('popstate',event=>{
-  const page=event.state&&event.state.kivantaPage;
+  const state=event.state||{};
+  const page=state.kivantaPage;
   if(page&&document.getElementById(page)&&page!==currentPage)showPage(page);
+  else if(page==='marketplace'&&currentPage==='marketplace'){
+   const category=state.kivantaMarketCategory||'Semua Produk';
+   const button=[...document.querySelectorAll('.market-category')].find(el=>el.textContent.trim().includes(category));
+   selectMarketplaceCategory(button,category,true);
+  }
   else if(!page&&currentPage!=='home'&&document.getElementById('home'))showPage('home');
  });
 }catch(_){ }
@@ -1627,7 +1633,10 @@ function savePartnerInterest(kind){const prefix=kind==='delivery'?'delivery':'tr
 let marketplaceCategory='Semua Produk';
 let marketplaceProducts=[];
 let sellerMarketplaceProducts=[];
-function selectMarketplaceCategory(button,category){
+function selectMarketplaceCategory(button,category,fromHistory=false){
+ if(!fromHistory&&currentPage==='marketplace'){
+  try{history.pushState({kivantaPage:'marketplace',kivantaMarketCategory:category},'',location.href);}catch(_){}
+ }
  document.querySelectorAll('.market-category').forEach(el=>el.classList.remove('selected'));
  if(button)button.classList.add('selected');
  marketplaceCategory=category;
