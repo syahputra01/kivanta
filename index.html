@@ -1054,7 +1054,34 @@ function paintProfileCover(){const el=document.getElementById('profileCover');co
 function openCoverTextEditor(){const box=document.getElementById('profileCoverTextEditor');const input=document.getElementById('profileCoverText');if(box){box.style.display='flex';if(input)input.value=user.coverText||'';}}
 function closeCoverTextEditor(){const box=document.getElementById('profileCoverTextEditor');if(box)box.style.display='none';}
 async function saveProfileCoverText(){if(!user?.id||!kivantaSupabase){toast('Masuk ke akun untuk mengatur sampul.');return;}const value=(document.getElementById('profileCoverText')?.value||'').trim().slice(0,70);try{const {error}=await kivantaSupabase.from('profiles').update({cover_url:value?'text:'+value:null,updated_at:new Date().toISOString()}).eq('id',user.id);if(error)throw error;user={...user,coverText:value,coverPath:''};localStorage.setItem('kv_user',JSON.stringify(user));paintProfileCover();closeCoverTextEditor();toast('Tulisan sampul berhasil disimpan.');}catch(error){console.error(error);showAuthError(error);}}
-async function handleProfileCoverChange(input){const file=input?.files?.[0];if(!file)return;if(!user?.id||!kivantaSupabase){toast('Masuk ke akun untuk mengganti sampul.');input.value='';return;}if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){toast('Pilih JPG, PNG, atau WebP maksimal 5 MB.');input.value='';return;}try{toast('Mengunggah foto sampul...');const path=user.id+'/'+Date.now()+'.'+(file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg');const {error:uploadError}=await kivantaSupabase.storage.from('profile-covers').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;const {error:updateError}=await kivantaSupabase.from('profiles').update({cover_url:path,updated_at:new Date().toISOString()}).eq('id',user.id);if(updateError){await kivantaSupabase.storage.from('profile-covers').remove([path]);throw updateError;}const old=user.coverPath;user={...user,coverPath:path,coverText:''};localStorage.setItem('kv_user',JSON.stringify(user));paintProfileCover();if(old)await kivantaSupabase.storage.from('profile-covers').remove([old]);toast('Foto sampul berhasil disimpan.');}catch(error){console.error(error);showAuthError(error);}finally{input.value='';}}
+async function handleProfileCoverChange(input){
+ const file=input?.files?.[0];
+ if(!file){toast('Belum ada foto yang dipilih.');return;}
+ const notice=(message)=>{toast(message);clearTimeout(window.tt);window.tt=setTimeout(()=>{const el=document.getElementById('toast');if(el)el.style.display='none';},6500);};
+ if(!user?.id||!kivantaSupabase){notice('Masuk ke akun terlebih dahulu untuk menyimpan foto sampul.');input.value='';return;}
+ const ext=(file.name||'').split('.').pop().toLowerCase();
+ const mimeByExt={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
+ const contentType=['image/jpeg','image/png','image/webp'].includes(file.type)?file.type:mimeByExt[ext];
+ if(!contentType){notice('Format foto belum didukung. Gunakan JPG, PNG, atau WebP.');input.value='';return;}
+ if(file.size>5*1024*1024){notice('Ukuran foto terlalu besar. Maksimal 5 MB.');input.value='';return;}
+ try{
+  notice('Foto dipilih. Sedang mengunggah ke KIVANTA...');
+  const path=user.id+'/'+Date.now()+'.'+(contentType==='image/png'?'png':contentType==='image/webp'?'webp':'jpg');
+  const {error:uploadError}=await kivantaSupabase.storage.from('profile-covers').upload(path,file,{contentType,upsert:false});
+  if(uploadError)throw uploadError;
+  const {error:updateError}=await kivantaSupabase.from('profiles').update({cover_url:path,updated_at:new Date().toISOString()}).eq('id',user.id);
+  if(updateError){await kivantaSupabase.storage.from('profile-covers').remove([path]);throw updateError;}
+  const old=user.coverPath;
+  user={...user,coverPath:path,coverText:''};
+  localStorage.setItem('kv_user',JSON.stringify(user));
+  paintProfileCover();
+  if(old)await kivantaSupabase.storage.from('profile-covers').remove([old]);
+  notice('Berhasil! Foto sampul sudah tersimpan.');
+ }catch(error){
+  console.error('Gagal menyimpan foto sampul:',error);
+  notice('Gagal menyimpan foto sampul: '+(error?.message||'Periksa koneksi lalu coba lagi.'));
+ }finally{input.value='';}
+}
 async function resetProfileCover(){if(!user?.id||!kivantaSupabase){toast('Masuk ke akun untuk mengatur sampul.');return;}const old=user.coverPath;try{const {error}=await kivantaSupabase.from('profiles').update({cover_url:null,updated_at:new Date().toISOString()}).eq('id',user.id);if(error)throw error;user={...user,coverPath:'',coverText:''};localStorage.setItem('kv_user',JSON.stringify(user));paintProfileCover();closeCoverTextEditor();if(old)await kivantaSupabase.storage.from('profile-covers').remove([old]);toast('Sampul bawaan KIVANTA dipulihkan.');}catch(error){console.error(error);showAuthError(error);}}
 async function getAvatarDisplayUrl(path){
  if(!path||!kivantaSupabase)return '';
