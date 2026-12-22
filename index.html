@@ -196,9 +196,9 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
   <h2>Rekening Bank / E-Wallet untuk menerima pembayaran</h2>
   <p class="tiny">Isi tujuan pembayaran milik Anda. Untuk bank, masukkan nama bank dan nomor rekening. Untuk E-Wallet, masukkan nama layanan dan nomor akun/HP yang terdaftar. Data hanya ditampilkan kepada pembeli yang memiliki pesanan transfer dengan Anda.</p>
   <form id="sellerPaymentSettingsForm" onsubmit="saveSellerPaymentSettings(event)">
-   <div class="field"><label for="sellerBankName">Nama bank atau E-Wallet</label><input id="sellerBankName" maxlength="80" placeholder="Contoh: BRI, BCA, Mandiri, DANA, OVO, GoPay" required></div>
-   <div class="field"><label for="sellerAccountNumber">Nomor rekening atau nomor HP E-Wallet</label><input id="sellerAccountNumber" maxlength="50" inputmode="text" autocomplete="off" placeholder="Masukkan nomor rekening / nomor HP terdaftar" required></div>
-   <div class="field"><label for="sellerAccountHolder">Nama pemilik rekening</label><input id="sellerAccountHolder" maxlength="120" placeholder="Sesuai nama di rekening" required></div>
+   <div class="field"><label><input id="sellerAcceptTransfer" type="checkbox" checked> Terima transfer bank / E-Wallet</label></div><div class="field"><label><input id="sellerAcceptCod" type="checkbox" checked> Terima pembayaran COD</label></div><div class="field" id="sellerTransferFields"><label for="sellerBankName">Nama bank atau E-Wallet</label><input id="sellerBankName" maxlength="80" placeholder="Contoh: BRI, BCA, Mandiri, DANA, OVO, GoPay" ></div>
+   <div class="field"><label for="sellerAccountNumber">Nomor rekening atau nomor HP E-Wallet</label><input id="sellerAccountNumber" maxlength="50" inputmode="text" autocomplete="off" placeholder="Masukkan nomor rekening / nomor HP terdaftar"></div>
+   <div class="field"><label for="sellerAccountHolder">Nama pemilik rekening</label><input id="sellerAccountHolder" maxlength="120" placeholder="Sesuai nama di rekening"></div>
    <div class="field"><label for="sellerShippingFee">Ongkos kirim tetap per pesanan (Rp)</label><input id="sellerShippingFee" type="number" min="0" step="1" inputmode="numeric" placeholder="Contoh: 15000" required><p class="tiny">Isi 0 jika gratis atau barang diambil sendiri. Tarif ini akan ditampilkan kepada pembeli sebelum checkout.</p></div><div class="field"><label for="sellerProofRequired">Ketentuan bukti transfer</label><select id="sellerProofRequired"><option value="true">Wajib diunggah oleh pembeli</option><option value="false">Tidak wajib (pembeli boleh mengirim tanpa foto)</option></select></div>
    <button class="btn" id="saveSellerPaymentSettingsButton" type="submit" style="width:100%">Simpan Rekening</button>
    <p class="tiny" id="sellerPaymentSettingsStatus" aria-live="polite"></p>
@@ -1842,21 +1842,30 @@ async function openCheckout(productId){
   const {data,error}=await kivantaSupabase.rpc('kivanta_get_seller_payment_details',{p_product_id:productId});
   if(error)throw error;
   checkoutSellerSettings=Array.isArray(data)?data[0]:data;
-  if(!checkoutSellerSettings||checkoutSellerSettings.shipping_fee===null||checkoutSellerSettings.shipping_fee===undefined)throw new Error('Penjual belum mengatur ongkos kirim. Silakan hubungi penjual melalui Pesan.');
+  if(!checkoutSellerSettings||checkoutSellerSettings.shipping_fee===null||checkoutSellerSettings.shipping_fee===undefined||(!checkoutSellerSettings.accept_manual_transfer&&!checkoutSellerSettings.accept_cod))throw new Error('Penjual belum mengatur ongkos kirim. Silakan hubungi penjual melalui Pesan.');
   document.getElementById('checkoutProductId').value=productId;
   document.getElementById('checkoutProductInfo').textContent=checkoutProduct.title+' · '+formatRupiah(checkoutProduct.price)+' · Stok tersedia '+checkoutProduct.stock;
   document.getElementById('checkoutQty').max=checkoutProduct.stock;
   document.getElementById('checkoutQty').value=1;
-  document.getElementById('checkoutRecipient').value=user.name||'';
-  document.getElementById('checkoutMethod').value='manual_transfer';
+  const savedCheckout=getSavedCheckoutDetails();
+  document.getElementById('checkoutRecipient').value=savedCheckout.recipient||user.name||'';
+  document.getElementById('checkoutPhone').value=savedCheckout.phone||'';
+  document.getElementById('checkoutAddress').value=savedCheckout.address||'';
+  const methodSelect=document.getElementById('checkoutMethod');methodSelect.innerHTML='';
+  if(checkoutSellerSettings.accept_manual_transfer){const o=document.createElement('option');o.value='manual_transfer';o.textContent='Transfer bank / E-Wallet';methodSelect.appendChild(o);}
+  if(checkoutSellerSettings.accept_cod){const o=document.createElement('option');o.value='cod';o.textContent='COD / bayar saat barang diterima';methodSelect.appendChild(o);}
+  const preferred=savedCheckout.method||'manual_transfer';methodSelect.value=[...methodSelect.options].some(o=>o.value===preferred)?preferred:methodSelect.options[0].value;
   document.getElementById('checkoutProof').value='';
   updateCheckoutTotals();updateCheckoutPaymentUI();submit.disabled=false;
  }catch(err){console.error(err);checkoutSellerSettings=null;box.hidden=true;checkoutProduct=null;toast(err.message||'Pengaturan penjual belum dapat dimuat.');}
 }
+function getSavedCheckoutDetails(){try{return JSON.parse(localStorage.getItem('kivanta_checkout_'+(user?.id||''))||'{}')||{};}catch(_){return {};}}
+function saveCheckoutDetails(){if(!user?.id)return;try{localStorage.setItem('kivanta_checkout_'+user.id,JSON.stringify({recipient:document.getElementById('checkoutRecipient').value,phone:document.getElementById('checkoutPhone').value,address:document.getElementById('checkoutAddress').value,method:document.getElementById('checkoutMethod').value}));}catch(_){}}
+['checkoutRecipient','checkoutPhone','checkoutAddress','checkoutMethod'].forEach(id=>document.getElementById(id)?.addEventListener('change',saveCheckoutDetails));
 function updateCheckoutTotals(){
  if(!checkoutProduct||!checkoutSellerSettings)return;
  const qty=Number(document.getElementById('checkoutQty').value)||0;
- const subtotal=Number(checkoutProduct.price)*qty,shipping=Number(checkoutSellerSettings.shipping_fee);
+ const subtotal=Number(checkoutProduct.price)*qty,shipping=0;
  document.getElementById('checkoutSubtotal').textContent=formatRupiah(subtotal);
  document.getElementById('checkoutShipping').textContent=formatRupiah(shipping);
  document.getElementById('checkoutTotal').textContent=formatRupiah(subtotal+shipping);
@@ -1867,10 +1876,13 @@ function updateCheckoutPaymentUI(){
  const proof=document.getElementById('checkoutProofField');
  if(method==='manual_transfer'){
   info.hidden=false;proof.hidden=false;
+  const required=checkoutSellerSettings?.proof_required!==false;
+  document.getElementById('checkoutProof').required=required;
+  proof.querySelector('label').textContent=required?'Foto bukti transfer (wajib, JPG/PNG/WebP maksimal 5 MB)':'Foto bukti transfer (opsional, JPG/PNG/WebP maksimal 5 MB)';
   info.innerHTML=checkoutSellerSettings&&checkoutSellerSettings.bank_name&&checkoutSellerSettings.account_number&&checkoutSellerSettings.account_holder
    ?'<b>Tujuan pembayaran penjual</b><br>'+escapeHTML(checkoutSellerSettings.bank_name)+'<br>Nomor rekening / akun: <b>'+escapeHTML(checkoutSellerSettings.account_number)+'</b><br>Atas nama: '+escapeHTML(checkoutSellerSettings.account_holder)
    :'<b>Rekening pembayaran belum tersedia.</b> Penjual perlu melengkapi rekening atau E-Wallet di Pengaturan.';
-  document.getElementById('checkoutProof').required=true;
+  document.getElementById('checkoutProof').required=checkoutSellerSettings?.proof_required!==false;
  }else{
   info.hidden=false;proof.hidden=true;document.getElementById('checkoutProof').required=false;
   info.textContent='Pembayaran dilakukan langsung kepada kurir atau penjual saat barang diterima. Total ini adalah jumlah yang dibayar saat barang diterima.';
@@ -1881,20 +1893,21 @@ async function submitMarketplaceOrder(e){
  e.preventDefault();if(!user?.id||!checkoutProduct||!checkoutSellerSettings)return;
  const qty=Number(document.getElementById('checkoutQty').value),recipient=document.getElementById('checkoutRecipient').value.trim(),phone=document.getElementById('checkoutPhone').value.trim(),address=document.getElementById('checkoutAddress').value.trim(),method=document.getElementById('checkoutMethod').value,note=document.getElementById('checkoutNote').value.trim(),proofFile=document.getElementById('checkoutProof').files?.[0];
  if(!Number.isInteger(qty)||qty<1||qty>Number(checkoutProduct.stock)||!recipient||!phone||!address){toast('Lengkapi data pesanan dan pastikan jumlah sesuai stok.');return;}
- if(method==='manual_transfer'&&(!proofFile||!['image/jpeg','image/png','image/webp'].includes(proofFile.type)||proofFile.size>5*1024*1024)){toast('Unggah foto bukti transfer JPG, PNG, atau WEBP maksimal 5 MB.');return;}
+ if(method==='manual_transfer'&&checkoutSellerSettings.proof_required!==false&&!proofFile){toast('Unggah foto bukti transfer terlebih dahulu.');return;}
+ if(proofFile&&(!['image/jpeg','image/png','image/webp'].includes(proofFile.type)||proofFile.size>5*1024*1024)){toast('Unggah foto bukti transfer JPG, PNG, atau WEBP maksimal 5 MB.');return;}
  const btn=document.getElementById('checkoutSubmit');btn.disabled=true;btn.textContent='Mengirim pesanan...';let orderCreated=false;
  try{
   const subtotal=Number(checkoutProduct.price)*qty,shipping=Number(checkoutSellerSettings.shipping_fee);
-  const {data,error}=await kivantaSupabase.from('kivanta_orders').insert({product_id:checkoutProduct.id,buyer_id:user.id,seller_id:checkoutProduct.seller_id,product_title:checkoutProduct.title,unit_price:checkoutProduct.price,quantity:qty,subtotal,shipping_cost:shipping,total_amount:subtotal+shipping,payment_method:method,payment_status:'unpaid',order_status:'pending_confirmation',recipient_name:recipient,recipient_phone:phone,shipping_address:address,buyer_note:note||null}).select('id,order_code').single();
+  const {data,error}=await kivantaSupabase.from('kivanta_orders').insert({product_id:checkoutProduct.id,buyer_id:user.id,seller_id:checkoutProduct.seller_id,product_title:checkoutProduct.title,unit_price:checkoutProduct.price,quantity:qty,subtotal,shipping_cost:0,total_amount:subtotal,payment_method:method,payment_status:'unpaid',order_status:'pending_confirmation',recipient_name:recipient,recipient_phone:phone,shipping_address:address,buyer_note:note||null}).select('id,order_code').single();
   if(error)throw error;orderCreated=true;
-  if(method==='manual_transfer'){
+  if(method==='manual_transfer'&&proofFile){
    const path=data.id+'/'+user.id+'/'+Date.now()+'-'+proofFile.name.replace(/[^a-zA-Z0-9._-]/g,'_');
    const {error:uploadError}=await kivantaSupabase.storage.from('kivanta-payment-proofs').upload(path,proofFile,{contentType:proofFile.type,upsert:false});
    if(uploadError)throw new Error('Pesanan '+data.order_code+' tersimpan, tetapi foto bukti belum terunggah: '+uploadError.message+'. Buka Pesanan & Transaksi untuk mengirim ulang.');
    const {error:proofError}=await kivantaSupabase.rpc('kivanta_submit_transfer_proof',{p_order_id:data.id,p_transfer_reference:null,p_proof_path:path,p_note:null});
    if(proofError)throw new Error('Pesanan '+data.order_code+' tersimpan, tetapi bukti belum terkirim: '+proofError.message+'. Buka Pesanan & Transaksi untuk mengirim ulang.');
   }
-  closeCheckout();document.getElementById('marketCheckoutForm').reset();toast('Pesanan '+data.order_code+' berhasil dikirim. Penjual akan menerima notifikasi.');go('transactions');
+  saveCheckoutDetails();closeCheckout();document.getElementById('marketCheckoutForm').reset();toast('Pesanan '+data.order_code+' berhasil dikirim. Penjual akan menerima notifikasi.');go('transactions');
  }catch(err){console.error(err);toast(err.message||'Pesanan belum berhasil dibuat.');if(orderCreated)go('transactions');}
  finally{btn.disabled=false;btn.textContent='Checkout / Kirim Pesanan';}
 }
@@ -1973,16 +1986,21 @@ async function loadSellerPaymentSettings(){
  form.querySelectorAll('input,select,button').forEach(x=>x.disabled=false);
  if(status)status.textContent='Memuat pengaturan rekening...';
  try{
-  const {data,error}=await kivantaSupabase.from('kivanta_seller_payment_settings').select('bank_name,account_number,account_holder,proof_required,shipping_fee').eq('seller_id',user.id).maybeSingle();
+  const {data,error}=await kivantaSupabase.from('kivanta_seller_payment_settings').select('bank_name,account_number,account_holder,proof_required,shipping_fee,accept_manual_transfer,accept_cod').eq('seller_id',user.id).maybeSingle();
   if(error)throw error;
   document.getElementById('sellerBankName').value=data?.bank_name||'';
   document.getElementById('sellerAccountNumber').value=data?.account_number||'';
   document.getElementById('sellerAccountHolder').value=data?.account_holder||'';
   document.getElementById('sellerProofRequired').value=String(data?.proof_required??true);
   document.getElementById('sellerShippingFee').value=data?.shipping_fee??'';
+  document.getElementById('sellerAcceptTransfer').checked=data?.accept_manual_transfer??true;
+  document.getElementById('sellerAcceptCod').checked=data?.accept_cod??true;
+  toggleSellerTransferFields();
   if(status)status.textContent=data?'Rekening dan ongkos kirim tersimpan. Tarif ini akan dipakai saat pembeli checkout.':'Belum ada rekening dan ongkos kirim yang disimpan.';
  }catch(err){console.error(err);if(status)status.textContent='Pengaturan rekening belum dapat dimuat: '+(err.message||'Coba lagi.');}
 }
+async function toggleSellerTransferFields(){const enabled=document.getElementById('sellerAcceptTransfer').checked;document.getElementById('sellerTransferFields').hidden=!enabled;['sellerBankName','sellerAccountNumber','sellerAccountHolder','sellerProofRequired'].forEach(id=>{const el=document.getElementById(id);el.required=enabled;el.disabled=!enabled;});}
+document.getElementById('sellerAcceptTransfer')?.addEventListener('change',toggleSellerTransferFields);
 async function saveSellerPaymentSettings(e){
  e.preventDefault();if(!kivantaSupabase||!user?.id){toast('Silakan masuk terlebih dahulu.');return;}
  const bank_name=document.getElementById('sellerBankName').value.trim();
@@ -1991,12 +2009,15 @@ async function saveSellerPaymentSettings(e){
  const proof_required=document.getElementById('sellerProofRequired').value==='true';
  const shipping_fee_raw=document.getElementById('sellerShippingFee').value.trim();
  const shipping_fee=Number(shipping_fee_raw);
+ const accept_manual_transfer=document.getElementById('sellerAcceptTransfer').checked;
+ const accept_cod=document.getElementById('sellerAcceptCod').checked;
  if(shipping_fee_raw===''||!Number.isSafeInteger(shipping_fee)||shipping_fee<0){toast('Isi ongkos kirim dalam Rupiah, 0 atau lebih.');return;}
- if(!bank_name||!account_number||!account_holder){toast('Lengkapi nama bank, nomor rekening, dan nama pemilik.');return;}
+ if(!accept_manual_transfer&&!accept_cod){toast('Pilih minimal satu metode pembayaran.');return;}
+ if(accept_manual_transfer&&(!bank_name||!account_number||!account_holder)){toast('Lengkapi rekening bank atau E-Wallet karena metode transfer diaktifkan.');return;}
  const button=document.getElementById('saveSellerPaymentSettingsButton');const status=document.getElementById('sellerPaymentSettingsStatus');
  button.disabled=true;button.textContent='Menyimpan...';
  try{
-  const {error}=await kivantaSupabase.from('kivanta_seller_payment_settings').upsert({seller_id:user.id,bank_name,account_number,account_holder,proof_required,shipping_fee,updated_at:new Date().toISOString()},{onConflict:'seller_id'});
+  const {error}=await kivantaSupabase.from('kivanta_seller_payment_settings').upsert({seller_id:user.id,bank_name:accept_manual_transfer?bank_name:null,account_number:accept_manual_transfer?account_number:null,account_holder:accept_manual_transfer?account_holder:null,proof_required,shipping_fee,accept_manual_transfer,accept_cod,updated_at:new Date().toISOString()},{onConflict:'seller_id'});
   if(error)throw error;
   if(status)status.textContent='Rekening, ongkos kirim, dan ketentuan bukti transfer berhasil disimpan.';
   toast('Pengaturan rekening penjual tersimpan.');
