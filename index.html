@@ -453,6 +453,7 @@ function togglePostMenu(button){const wrap=button.closest('.post-menu-wrap'),men
 document.addEventListener('click',e=>{const action=e.target.closest('[data-post-action]');if(action){const article=action.closest('[data-post-id]'),id=article?.dataset.postId;if(!id)return;const type=action.dataset.postAction;article.querySelector('.post-menu').hidden=true;article.querySelector('.post-menu-wrap .circle')?.setAttribute('aria-expanded','false');if(type==='share')sharePostById(id);else if(type==='save')toggleSavePostById(id);else if(type==='delete')deletePostById(id);return;}if(!e.target.closest('.post-menu-wrap')){document.querySelectorAll('.post-menu').forEach(m=>m.hidden=true);document.querySelectorAll('.post-menu-wrap .circle').forEach(b=>b.setAttribute('aria-expanded','false'));}});
 
 let activeProfileName='';
+let activeProfileAvatarData='';
 let activeProfileId='';
 let activeProfileTab='posts';
 function profilePosts(){
@@ -664,7 +665,7 @@ function render(){
  if(profileNameEl)profileNameEl.textContent=owner;
  if(profileBioEl)profileBioEl.textContent=owner===user.name?(user.bio||'Jelajahi minat, temukan teman, dan tumbuh bersama.'):'Anggota komunitas KIVANTA';
  const profileAvatar=document.getElementById('profileAvatar');
- const avatarData=owner===user.name?user.avatarData:null;
+ const avatarData=owner===user.name?user.avatarData:(activeProfileAvatarData||'');
  if(profileAvatar){if(avatarData){profileAvatar.innerHTML='<img src="'+avatarData+'" alt="Foto profil">';}else{profileAvatar.textContent=fallback;}}
  const photoActions=document.getElementById('profilePhotoActions');
  if(photoActions)photoActions.style.setProperty('display',user.id&&owner===user.name?'flex':'none','important');
@@ -851,22 +852,39 @@ const discoverTopics=[['🌱','Pertanian & Perkebunan','Cerita kebun dan pertani
 let activeDiscoverTab='all';
 let activeTopicFilter='all';
 async function openMemberProfile(name,id){
- activeProfileName=name;activeProfileId=id||'';activeProfileTab='posts';
+ activeProfileName=name;activeProfileId=id||'';activeProfileTab='posts';activeProfileAvatarData='';
  document.querySelectorAll('[data-profile-tab]').forEach(b=>b.classList.toggle('active',b.dataset.profileTab==='posts'));
- go('profile');
+ go('profile');render();
+ // Ambil identitas dan foto anggota langsung dari tabel profil berdasarkan UUID,
+ // bukan mengandalkan nama tampilan atau URL foto lama dari daftar Temukan.
+ if(kivantaSupabase&&activeProfileId&&String(activeProfileId)!==String(user?.id)){
+  try{
+   const {data:member,error}=await kivantaSupabase.from('profiles').select('id,full_name,avatar_url,bio').eq('id',activeProfileId).maybeSingle();
+   if(error)throw error;
+   if(member){
+    if(member.full_name)activeProfileName=member.full_name;
+    if(member.avatar_url)activeProfileAvatarData=await getAvatarDisplayUrl(member.avatar_url);
+    render();
+   }
+  }catch(error){console.warn('Foto profil anggota belum dapat dimuat:',error);}
+ }
  // Hasil Temukan lokal/demo kadang tidak membawa UUID. Cari profil server
  // berdasarkan nama persis agar tombol pesan tetap tersedia untuk akun asli.
  if(!activeProfileId&&kivantaSupabase&&user?.id&&name){
   try{
    const [byFullName,byUsername]=await Promise.all([
-    kivantaSupabase.from('profiles').select('id,full_name,username').eq('full_name',name).limit(2),
-    kivantaSupabase.from('profiles').select('id,full_name,username').eq('username',name).limit(2)
+    kivantaSupabase.from('profiles').select('id,full_name,username,avatar_url').eq('full_name',name).limit(2),
+    kivantaSupabase.from('profiles').select('id,full_name,username,avatar_url').eq('username',name).limit(2)
    ]);
    if(byFullName.error)throw byFullName.error;if(byUsername.error)throw byUsername.error;
    const matches=[...(byFullName.data||[]),...(byUsername.data||[])].filter(p=>p.id&&String(p.id)!==String(user.id));
    const unique=[...new Map(matches.map(p=>[p.id,p])).values()];
-   if(unique.length===1){activeProfileId=unique[0].id;render();}
-   else if(unique.length>1)console.warn('Nama anggota cocok dengan lebih dari satu akun; pesan langsung memerlukan identitas akun yang tepat.');
+   if(unique.length===1){
+    activeProfileId=unique[0].id;
+    activeProfileName=unique[0].full_name||name;
+    if(unique[0].avatar_url)activeProfileAvatarData=await getAvatarDisplayUrl(unique[0].avatar_url);
+    render();
+   }else if(unique.length>1)console.warn('Nama anggota cocok dengan lebih dari satu akun; profil memerlukan identitas akun yang tepat.');
   }catch(error){console.warn('Identitas anggota tidak berhasil dimuat:',error);}
  }
 }
