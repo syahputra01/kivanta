@@ -376,6 +376,14 @@ try{
  window.addEventListener('popstate',event=>{
   const state=event.state||{};
   const page=state.kivantaPage;
+  // Pengaman Android: bila tombol Kembali melewati entri kategori dan langsung
+  // menuju halaman sebelumnya, kembalikan dulu ke Marketplace.
+  if(currentPage==='marketplace'&&page!=='marketplace'&&marketplaceCategory!=='Semua Produk'){
+   const allButton=[...document.querySelectorAll('.market-category')].find(el=>el.textContent.includes('Semua Produk'));
+   selectMarketplaceCategory(allButton,'Semua Produk',true);
+   try{history.pushState({kivantaPage:'marketplace'},'',location.href);}catch(_){}
+   return;
+  }
   if(page&&document.getElementById(page)&&page!==currentPage)showPage(page);
   else if(page==='marketplace'&&currentPage==='marketplace'){
    const category=state.kivantaMarketCategory||'Semua Produk';
