@@ -1852,7 +1852,7 @@ async function openCheckout(productId){
   const {data,error}=await kivantaSupabase.rpc('kivanta_get_seller_payment_details',{p_product_id:productId});
   if(error)throw error;
   checkoutSellerSettings=Array.isArray(data)?data[0]:data;
-  if(!checkoutSellerSettings||checkoutSellerSettings.shipping_fee===null||checkoutSellerSettings.shipping_fee===undefined||(!checkoutSellerSettings.accept_manual_transfer&&!checkoutSellerSettings.accept_cod))throw new Error('Penjual belum mengatur ongkos kirim. Silakan hubungi penjual melalui Pesan.');
+  if(!checkoutSellerSettings||checkoutSellerSettings.shipping_fee===null||checkoutSellerSettings.shipping_fee===undefined||(!checkoutSellerSettings.accept_bank_transfer&&!checkoutSellerSettings.accept_ewallet&&!checkoutSellerSettings.accept_cod))throw new Error('Penjual belum mengatur ongkos kirim atau metode pembayaran. Silakan hubungi penjual melalui Pesan.');
   document.getElementById('checkoutProductId').value=productId;
   document.getElementById('checkoutProductInfo').textContent=checkoutProduct.title+' · '+formatRupiah(checkoutProduct.price)+' · Stok tersedia '+checkoutProduct.stock;
   document.getElementById('checkoutQty').max=checkoutProduct.stock;
@@ -1879,7 +1879,7 @@ function saveCheckoutDetails(){if(!user?.id)return;try{localStorage.setItem('kiv
 function updateCheckoutTotals(){
  if(!checkoutProduct||!checkoutSellerSettings)return;
  const qty=Number(document.getElementById('checkoutQty').value)||0;
- const subtotal=Number(checkoutProduct.price)*qty,shipping=0;
+ const subtotal=Number(checkoutProduct.price)*qty,shipping=Number(checkoutSellerSettings.shipping_fee)||0;
  document.getElementById('checkoutSubtotal').textContent=formatRupiah(subtotal);
  document.getElementById('checkoutShipping').textContent=formatRupiah(shipping);
  document.getElementById('checkoutTotal').textContent=formatRupiah(subtotal+shipping);
@@ -1889,7 +1889,9 @@ function updateCheckoutPaymentUI(){
  const info=document.getElementById('checkoutPaymentInfo');
  const proof=document.getElementById('checkoutProofField');
  const channelField=document.getElementById('checkoutChannelField');
+ const channelSelect=document.getElementById('checkoutChannel');
  if(method==='manual_transfer'){
+  channelSelect.required=true;
   channelField.hidden=false;
   const channel=document.getElementById('checkoutChannel').value;
   const required=checkoutSellerSettings?.proof_required!==false;
@@ -1905,7 +1907,7 @@ function updateCheckoutPaymentUI(){
    ?'<b>Tujuan pembayaran penjual</b><br>'+escapeHTML(label)+'<br>Nomor rekening / akun: <b>'+escapeHTML(number)+'</b><br>Atas nama: '+escapeHTML(holder)
    :'<b>Tujuan pembayaran belum tersedia.</b> Penjual perlu melengkapi data pembayaran di Pengaturan.';
  }else{
-  channelField.hidden=true;
+  channelField.hidden=true;channelSelect.required=false;
   info.hidden=false;proof.hidden=true;document.getElementById('checkoutProof').required=false;
   info.textContent='Pembayaran dilakukan langsung kepada kurir atau penjual saat barang diterima. Total ini adalah jumlah yang dibayar saat barang diterima.';
  }
