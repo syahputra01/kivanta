@@ -1940,7 +1940,12 @@ async function openCheckout(productId){
   document.getElementById('checkoutProductInfo').textContent=checkoutProduct.title+' · '+formatRupiah(checkoutProduct.price)+' · Stok tersedia '+checkoutProduct.stock;
   document.getElementById('checkoutQty').max=checkoutProduct.stock;
   document.getElementById('checkoutQty').value=1;
-  const savedCheckout=getSavedCheckoutDetails();
+  let savedCheckout=getSavedCheckoutDetails();
+  try{
+   const {data:buyerDetails,error:buyerDetailsError}=await kivantaSupabase.from('kivanta_buyer_checkout_profiles').select('recipient_name,recipient_phone,shipping_address').eq('buyer_id',user.id).maybeSingle();
+   if(buyerDetailsError)throw buyerDetailsError;
+   if(buyerDetails)savedCheckout={...savedCheckout,recipient:buyerDetails.recipient_name||savedCheckout.recipient,phone:buyerDetails.recipient_phone||savedCheckout.phone,address:buyerDetails.shipping_address||savedCheckout.address};
+  }catch(profileLoadError){console.warn('Data alamat tersimpan belum dapat dimuat:',profileLoadError);}
   document.getElementById('checkoutRecipient').value=savedCheckout.recipient||user.name||'';
   document.getElementById('checkoutPhone').value=savedCheckout.phone||'';
   document.getElementById('checkoutAddress').value=savedCheckout.address||'';
@@ -1957,7 +1962,16 @@ async function openCheckout(productId){
  }catch(err){console.error(err);checkoutSellerSettings=null;box.hidden=true;checkoutProduct=null;toast(err.message||'Pengaturan penjual belum dapat dimuat.');}
 }
 function getSavedCheckoutDetails(){try{return JSON.parse(localStorage.getItem('kivanta_checkout_'+(user?.id||''))||'{}')||{};}catch(_){return {};}}
-function saveCheckoutDetails(){if(!user?.id)return;try{localStorage.setItem('kivanta_checkout_'+user.id,JSON.stringify({recipient:document.getElementById('checkoutRecipient').value,phone:document.getElementById('checkoutPhone').value,address:document.getElementById('checkoutAddress').value,method:document.getElementById('checkoutMethod').value,channel:document.getElementById('checkoutChannel').value}));}catch(_){}}
+async function saveCheckoutDetails(){
+ if(!user?.id)return;
+ const details={recipient:document.getElementById('checkoutRecipient').value.trim(),phone:document.getElementById('checkoutPhone').value.trim(),address:document.getElementById('checkoutAddress').value.trim(),method:document.getElementById('checkoutMethod').value,channel:document.getElementById('checkoutChannel').value};
+ try{localStorage.setItem('kivanta_checkout_'+user.id,JSON.stringify(details));}catch(_){}
+ if(!kivantaSupabase||!details.recipient||!details.phone||!details.address)return;
+ try{
+  const {error}=await kivantaSupabase.from('kivanta_buyer_checkout_profiles').upsert({buyer_id:user.id,recipient_name:details.recipient,recipient_phone:details.phone,shipping_address:details.address,updated_at:new Date().toISOString()},{onConflict:'buyer_id'});
+  if(error)throw error;
+ }catch(err){console.warn('Data pemesanan belum tersimpan ke akun:',err);toast('Data tersimpan di perangkat, tetapi sinkronisasi akun belum berhasil.');}
+}
 ['checkoutRecipient','checkoutPhone','checkoutAddress','checkoutMethod','checkoutChannel'].forEach(id=>document.getElementById(id)?.addEventListener('change',saveCheckoutDetails));
 function updateCheckoutTotals(){
  if(!checkoutProduct||!checkoutSellerSettings)return;
