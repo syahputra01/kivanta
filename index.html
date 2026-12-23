@@ -320,41 +320,53 @@ function createLocalUUID(){if(window.crypto&&typeof window.crypto.randomUUID==='
 function escapeHTML(value){return String(value??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]))}
 let user=readLocal('kv_user',null)||{name:'Anggota KIVANTA',email:'',bio:'Jelajahi minat, temukan teman, dan tumbuh bersama.'};
 
-// Penangan login dipasang lebih awal dengan listener capture. Ini mencegah
-// submit HTML bawaan memuat ulang halaman bila handler utama belum terpasang.
+// Penangan login global dipasang pada klik tombol dan submit form (termasuk Enter).
+// Mencegah browser mengirim form biasa yang memuat ulang halaman ke Beranda.
+let kvLoginInProgress=false;
+async function runKivantaLogin(form){
+ if(kvLoginInProgress)return;
+ const button=form?.querySelector('button[type="submit"],button');
+ const email=(document.getElementById('loginEmail')?.value||'').trim().toLowerCase();
+ const password=document.getElementById('loginPassword')?.value||'';
+ if(!email||!password){showAuthError(new Error('Email dan kata sandi wajib diisi.'));return;}
+ if(!kivantaSupabase?.auth){showAuthError(new Error('Layanan akun belum siap. Muat ulang halaman dan coba kembali.'));return;}
+ kvLoginInProgress=true;
+ if(button){button.disabled=true;button.textContent='Memeriksa akun...';}
+ try{
+  const {data,error}=await kivantaSupabase.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  if(!data?.user)throw new Error('Akun belum berhasil diverifikasi. Silakan coba kembali.');
+  const authUser=data.user;
+  const cached=readLocal('kv_user',null)||{};
+  user={...cached,id:authUser.id,email:authUser.email||email,name:cached.name||authUser.user_metadata?.full_name||authUser.email?.split('@')[0]||'Anggota KIVANTA',bio:cached.bio||'',avatarPath:cached.avatarPath||'',avatarData:cached.avatarData||''};
+  try{localStorage.setItem('kv_user',JSON.stringify(user));}catch(storageError){console.warn('Profil lokal belum dapat disimpan:',storageError);}
+  document.getElementById('loginPassword').value='';
+  go('home');
+  toast('Berhasil masuk ke akun KIVANTA.');
+  Promise.resolve().then(async()=>{
+   try{await saveAuthenticatedProfile(authUser);await rememberCurrentAccount();}
+   catch(profileError){console.error('Sinkronisasi profil tertunda:',profileError);toast('Anda sudah masuk. Sebagian data profil belum tersinkron; coba muat ulang nanti.');}
+  });
+ }catch(error){showAuthError(error);}
+ finally{kvLoginInProgress=false;if(button){button.disabled=false;button.textContent='Masuk';}}
+}
 (function(){
- const loginFormEarly=document.getElementById('loginForm');
- if(!loginFormEarly)return;
- loginFormEarly.addEventListener('submit',async function(event){
+ document.addEventListener('click',function(event){
+  const target=event.target instanceof Element?event.target:null;
+  const button=target?.closest('#loginForm button[type="submit"],#loginForm button');
+  if(!button)return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  const form=event.currentTarget;
-  const button=form.querySelector('button[type="submit"]');
-  const email=(document.getElementById('loginEmail')?.value||'').trim().toLowerCase();
-  const password=document.getElementById('loginPassword')?.value||'';
-  if(!email||!password){showAuthError(new Error('Email dan kata sandi wajib diisi.'));return;}
-  if(!kivantaSupabase?.auth){showAuthError(new Error('Layanan akun belum siap. Muat ulang halaman dan coba kembali.'));return;}
-  if(button){button.disabled=true;button.textContent='Memeriksa akun...';}
-  try{
-   const {data,error}=await kivantaSupabase.auth.signInWithPassword({email,password});
-   if(error)throw error;
-   if(!data?.user)throw new Error('Akun belum berhasil diverifikasi. Silakan coba kembali.');
-   const authUser=data.user;
-   const cached=readLocal('kv_user',null)||{};
-   user={...cached,id:authUser.id,email:authUser.email||email,name:cached.name||authUser.user_metadata?.full_name||authUser.email?.split('@')[0]||'Anggota KIVANTA',bio:cached.bio||'',avatarPath:cached.avatarPath||'',avatarData:cached.avatarData||''};
-   try{localStorage.setItem('kv_user',JSON.stringify(user));}catch(storageError){console.warn('Profil lokal belum dapat disimpan:',storageError);}
-   document.getElementById('loginPassword').value='';
-   go('home');
-   toast('Berhasil masuk ke akun KIVANTA.');
-   Promise.resolve().then(async()=>{
-    try{await saveAuthenticatedProfile(authUser);await rememberCurrentAccount();}
-    catch(profileError){console.error('Sinkronisasi profil tertunda:',profileError);toast('Anda sudah masuk. Sebagian data profil belum tersinkron; coba muat ulang nanti.');}
-   });
-  }catch(error){showAuthError(error);}
-  finally{if(button){button.disabled=false;button.textContent='Masuk';}}
+  runKivantaLogin(button.closest('form'));
+ },true);
+ document.addEventListener('submit',function(event){
+  if(event.target?.id!=='loginForm')return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  runKivantaLogin(event.target);
  },true);
 })();
-
+ 
 // Data contoh disimpan terpisah agar tidak ikut terhapus ketika tabel server masih kosong.
 const KIVANTA_DEMO_POSTS=[
 {name:'Dewi Anggraini',time:'2 jam yang lalu',text:'Pagi yang indah di kebun kopi kita ☕ 🌿 Semangat untuk hari yang produktif!',cat:'Pertanian & Perkebunan',kind:'coffee',likes:248,comments:56},
