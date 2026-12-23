@@ -267,7 +267,51 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script>
 <script>
-// Koneksi autentikasi KIVANTA melalui Supabase. Kunci publishable aman untuk frontend; jangan pernah menaruh service_role di HTML.
+/* Navigasi cadangan dipasang lebih awal agar menu dan tombol akun tetap merespons
+   meskipun ada skrip lain di bawah yang mengalami gangguan. */
+(function(){
+ document.addEventListener('click',function(event){
+  const target=event.target instanceof Element?event.target:null;
+  if(!target)return;
+  const menuButton=target.closest('#openMenu');
+  const drawer=document.getElementById('appDrawer');
+  const backdrop=document.getElementById('menuBackdrop');
+  if(menuButton){
+   event.preventDefault();event.stopImmediatePropagation();
+   if(drawer&&backdrop){
+    const opening=!drawer.classList.contains('open');
+    drawer.classList.toggle('open',opening);
+    backdrop.classList.toggle('open',opening);
+    menuButton.setAttribute('aria-expanded',String(opening));
+   }
+   return;
+  }
+  if(target.closest('#closeMenu,#menuBackdrop')){
+   event.preventDefault();event.stopImmediatePropagation();
+   if(drawer)drawer.classList.remove('open');
+   if(backdrop)backdrop.classList.remove('open');
+   const opener=document.getElementById('openMenu');
+   if(opener)opener.setAttribute('aria-expanded','false');
+   return;
+  }
+  const drawerLink=target.closest('#appDrawer [data-page]');
+  if(drawerLink){
+   event.preventDefault();event.stopImmediatePropagation();
+   const page=drawerLink.dataset.page;
+   if(typeof go==='function')go(page);
+   else{
+    const pageElement=document.getElementById(page);
+    if(pageElement){
+     document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+     pageElement.classList.add('active');
+     if(drawer)drawer.classList.remove('open');
+     if(backdrop)backdrop.classList.remove('open');
+    }
+   }
+  }
+ },true);
+})();
+ // Koneksi autentikasi KIVANTA melalui Supabase. Kunci publishable aman untuk frontend; jangan pernah menaruh service_role di HTML.
 const KIVANTA_SUPABASE_URL='https://rvwnjkqdmojgbxynapst.supabase.co';
 const KIVANTA_SUPABASE_KEY='sb_publishable_488hv5aj-Xtz9ZY7OYw88Q_abIz_w23';
 const kivantaSupabase=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(KIVANTA_SUPABASE_URL,KIVANTA_SUPABASE_KEY):null;
