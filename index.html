@@ -2121,7 +2121,7 @@ function toggleSellerTransferFields(){
  document.getElementById('sellerProofRequired').disabled=!(bank||wallet);
 }
 ['sellerAcceptBank','sellerAcceptEwallet'].forEach(id=>document.getElementById(id)?.addEventListener('change',toggleSellerTransferFields));
-async function saveSellerPaymentSettings(e){async function saveSellerPaymentSettings(e){
+async function saveSellerPaymentSettings(e){
  e.preventDefault();if(!kivantaSupabase||!user?.id){toast('Silakan masuk terlebih dahulu.');return;}
  const bank_name=document.getElementById('sellerBankName').value.trim();
  const bank_account_number=document.getElementById('sellerBankAccountNumber').value.trim();
