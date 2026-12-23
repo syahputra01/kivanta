@@ -2029,7 +2029,7 @@ async function submitMarketplaceOrder(e){
    const {error:proofError}=await kivantaSupabase.rpc('kivanta_submit_transfer_proof',{p_order_id:data.id,p_transfer_reference:null,p_proof_path:path,p_note:null});
    if(proofError)throw new Error('Pesanan '+data.order_code+' tersimpan, tetapi bukti belum terkirim: '+proofError.message+'. Buka Pesanan & Transaksi untuk mengirim ulang.');
   }
-  saveCheckoutDetails();closeCheckout();document.getElementById('marketCheckoutForm').reset();toast('Pesanan '+data.order_code+' berhasil dikirim. Penjual akan menerima notifikasi.');go('transactions');
+  await saveCheckoutDetails();closeCheckout();document.getElementById('marketCheckoutForm').reset();toast('Pesanan '+data.order_code+' berhasil dikirim. Penjual akan menerima notifikasi.');go('transactions');
  }catch(err){console.error(err);toast(err.message||'Pesanan belum berhasil dibuat.');if(orderCreated)go('transactions');}
  finally{btn.disabled=false;btn.textContent='Checkout / Kirim Pesanan';}
 }
