@@ -2018,9 +2018,17 @@ async function submitMarketplaceOrder(e){
  if(proofFile&&(!['image/jpeg','image/png','image/webp'].includes(proofFile.type)||proofFile.size>5*1024*1024)){toast('Unggah foto bukti transfer JPG, PNG, atau WEBP maksimal 5 MB.');return;}
  const btn=document.getElementById('checkoutSubmit');btn.disabled=true;btn.textContent='Mengirim pesanan...';let orderCreated=false;
  try{
-  const subtotal=Number(checkoutProduct.price)*qty,shipping=Number(checkoutSellerSettings.shipping_fee);
+  const {data:authResult,error:authError}=await kivantaSupabase.auth.getUser();
+  if(authError||!authResult?.user?.id)throw new Error('Sesi akun tidak terbaca. Keluar lalu masuk kembali sebelum checkout.');
+  const buyerId=authResult.user.id;
+  const {data:dbProduct,error:productError}=await kivantaSupabase.from('kivanta_products').select('id,seller_id,title,price,stock,status').eq('id',checkoutProduct.id).eq('status','active').single();
+  if(productError||!dbProduct)throw new Error('Data produk terbaru tidak dapat diperiksa. Muat ulang Marketplace lalu coba lagi.');
+  if(dbProduct.seller_id===buyerId)throw new Error('Anda tidak dapat membeli produk sendiri.');
+  if(!Number.isInteger(qty)||qty<1||qty>Number(dbProduct.stock))throw new Error('Stok produk berubah atau tidak mencukupi. Perbarui jumlah pesanan.');
+  const unitPrice=Number(dbProduct.price);
+  const subtotal=unitPrice*qty,shipping=Number(checkoutSellerSettings.shipping_fee);
   const payment_channel=method==='manual_transfer'?document.getElementById('checkoutChannel').value:null;
-   const {data,error}=await kivantaSupabase.from('kivanta_orders').insert({product_id:checkoutProduct.id,buyer_id:user.id,seller_id:checkoutProduct.seller_id,product_title:checkoutProduct.title,unit_price:checkoutProduct.price,quantity:qty,subtotal,shipping_cost:0,total_amount:subtotal,payment_method:method,payment_channel,payment_status:'unpaid',order_status:'pending_confirmation',recipient_name:recipient,recipient_phone:phone,shipping_address:address,buyer_note:note||null}).select('id,order_code').single();
+  const {data,error}=await kivantaSupabase.from('kivanta_orders').insert({product_id:dbProduct.id,buyer_id:buyerId,seller_id:dbProduct.seller_id,product_title:dbProduct.title,unit_price:unitPrice,quantity:qty,subtotal,shipping_cost:0,total_amount:subtotal,payment_method:method,payment_channel,payment_status:'unpaid',order_status:'pending_confirmation',recipient_name:recipient,recipient_phone:phone,shipping_address:address,buyer_note:note||null}).select('id,order_code').single();
   if(error)throw error;orderCreated=true;
   if(method==='manual_transfer'&&proofFile){
    const path=data.id+'/'+user.id+'/'+Date.now()+'-'+proofFile.name.replace(/[^a-zA-Z0-9._-]/g,'_');
