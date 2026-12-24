@@ -2442,6 +2442,7 @@ async function renderCloudCommunityDetail(){
     html+='</div></div>';
    });
    target.innerHTML=html+(postsList.length?'':'<div class="mutedbox section">Belum ada diskusi. Jadilah yang pertama berbagi.</div>');
+   bindCommunityDiscussionVideos();
   }else if(activeCommunityDetailTab==='members'){
    const rows=kvCloudMemberships.filter(m=>m.community_id===id);const memberIds=[...new Set(rows.map(m=>m.user_id).filter(Boolean))];let memberProfiles=[];if(memberIds.length){const {data,error}=await kivantaSupabase.from('profiles').select('id,full_name,username').in('id',memberIds);if(error)throw error;memberProfiles=data||[];}const memberNameById={};memberProfiles.forEach(p=>{memberNameById[p.id]=(p.full_name||'').trim()||(p.username||'').trim()||'Anggota KIVANTA';});target.innerHTML='<div class="card">'+(rows.map(m=>{const memberName=memberNameById[m.user_id]||'Anggota KIVANTA';const initial=Array.from(memberName)[0]||'A';return '<div class="message"><div class="avatar">'+escapeHTML(initial.toUpperCase())+'</div><div class="grow"><b>'+escapeHTML(memberName)+'</b><div class="tiny">'+(m.role==='owner'?'Pemilik':m.role==='admin'?'Pengelola':'Anggota')+' · '+(m.status==='pending'?'Menunggu persetujuan':m.status==='rejected'?'Ditolak':'Aktif')+'</div></div>'+(manager&&m.status==='pending'?'<button class="btn-light" data-approve-member="'+m.id+'">Setujui</button><button class="btn-light" data-reject-member="'+m.id+'">Tolak</button>':'')+(manager&&m.status==='active'&&m.user_id!==user.id&&(m.role==='member'||(me?.role==='owner'&&m.role==='admin'))?'<button class="btn-light" data-remove-community-member="'+m.id+'">Keluarkan Anggota</button>':'')+'</div>';}).join('')||'<p class="tiny">Belum ada anggota.</p>')+'</div>';
   }else{
@@ -2460,6 +2461,30 @@ async function renderCloudCommunityDetail(){
    target.innerHTML='<div class="card"><div class="community-cover">👥</div><h3>'+escapeHTML(c.name)+'</h3><p>'+escapeHTML(c.description||'Belum ada deskripsi.')+'</p><p class="tiny">'+kvCommunityMemberCount(id)+' anggota · '+(c.join_policy==='open'?'Terbuka':'Bergabung dengan persetujuan')+'</p>'+(c.archived_at?'<div class="mutedbox">Komunitas sedang diarsipkan.</div>':'')+(manager?'<div class="mutedbox">Anda adalah pengelola komunitas ini.</div>':'')+management+'</div>';
   }
  }catch(e){target.innerHTML='<div class="mutedbox">Gagal memuat komunitas: '+escapeHTML(e.message||'Coba lagi.')+'</div>';}
+}
+let kvCommunityVideoObserver=null;
+function bindCommunityDiscussionVideos(){
+ const videos=document.querySelectorAll('video.community-discussion-video');
+ if(!('IntersectionObserver' in window))return;
+ if(!kvCommunityVideoObserver){
+  kvCommunityVideoObserver=new IntersectionObserver(entries=>{
+   entries.forEach(entry=>{
+    const video=entry.target;
+    video.dataset.kvCommunityVisibleRatio=String(entry.intersectionRatio);
+    if(entry.intersectionRatio<0.15){
+     if(video.dataset.kvCommunityPauseTimer)return;
+     video.dataset.kvCommunityPauseTimer=String(setTimeout(()=>{
+      delete video.dataset.kvCommunityPauseTimer;
+      if(!video.isConnected)return;
+      if(Number(video.dataset.kvCommunityVisibleRatio||0)<0.15)video.pause();
+     },500));
+    }else if(video.dataset.kvCommunityPauseTimer){
+     clearTimeout(Number(video.dataset.kvCommunityPauseTimer));delete video.dataset.kvCommunityPauseTimer;
+    }
+   });
+  },{threshold:[0,0.15,0.5]});
+ }
+ videos.forEach(video=>{if(video.dataset.kvCommunityObserved!=='1'){video.dataset.kvCommunityObserved='1';kvCommunityVideoObserver.observe(video);}});
 }
 // Hentikan audio video komunitas lain saat satu video mulai diputar.
 // Listener capture diperlukan karena event 'play' pada elemen video tidak melakukan bubbling.
