@@ -184,7 +184,8 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
 <section id="videos" class="page"><h1>Video Pendek</h1><p class="sub">Video komunitas KIVANTA.</p><div id="videoContent" class="card section"><p class="mutedbox">Belum ada video yang tersedia. Video lokal dari postingan akan ditampilkan di sini saat tersedia.</p></div><button class="btn-light" type="button" data-page="discover">Kembali ke Temukan</button></section>
 <section id="events" class="page"><div class="title-row"><div><h1>Acara & Kegiatan</h1><p class="sub">Buat kegiatan, temukan acara, dan daftarkan keikutsertaan.</p></div><button class="btn" type="button" id="showCreateEvent">＋ Buat Acara</button></div><div id="eventCreatePanel" class="card section" style="display:none"><h3>Buat acara baru</h3><form id="eventCreateForm"><div class="field"><label for="newEventTitle">Nama acara</label><input id="newEventTitle" required minlength="3" maxlength="120" placeholder="Contoh: Temu Petani Kopi"></div><div class="field"><label for="newEventDescription">Deskripsi</label><textarea id="newEventDescription" maxlength="5000" placeholder="Informasi kegiatan..."></textarea></div><div class="field"><label for="newEventStart">Tanggal dan waktu mulai</label><input id="newEventStart" type="datetime-local" required></div><div class="field"><label for="newEventEnd">Tanggal dan waktu selesai (opsional)</label><input id="newEventEnd" type="datetime-local"></div><div class="field"><label for="newEventLocation">Lokasi / tempat</label><input id="newEventLocation" maxlength="300" placeholder="Online atau alamat kegiatan"></div><div class="field"><label for="newEventCommunity">Hubungkan ke komunitas (opsional)</label><select id="newEventCommunity"><option value="">Acara umum</option></select><div class="tiny">Acara dalam komunitas hanya dapat dibuat oleh pemilik atau pengelola komunitas.</div></div><button class="btn" type="submit">Publikasikan Acara</button><button class="btn-light" type="button" id="cancelCreateEvent">Batal</button></form></div><div class="section"><h2>Acara mendatang</h2><div id="eventsList" class="grid"><div class="mutedbox">Memuat acara...</div></div></div><div class="section"><h2>Acara yang saya ikuti</h2><div id="myEventsList" class="grid"><div class="mutedbox">Memuat daftar...</div></div></div></section>
 <section id="services" class="page"><h1>Layanan KIVANTA</h1><p class="sub">Pilih layanan yang ingin dijelajahi.</p><div class="grid section"><button class="tile" type="button" data-page="delivery"><div class="emoji">📦</div><b>Layanan Antar</b><p>Direktori kurir dan pengantaran lokal</p></button><button class="tile" type="button" data-page="transport"><div class="emoji">🛵</div><b>Transportasi</b><p>Direktori transportasi lokal</p></button></div><button class="btn-light" type="button" data-page="discover">Kembali ke Temukan</button></section>
-<section id="login" class="page"><div class="form card"><div class="brand" style="justify-content:center"><div class="logo">K</div><div>KIVANTA<small>Satu Dunia. Satu Platform.</small></div></div><h1 style="text-align:center;margin-top:22px">Masuk ke KIVANTA</h1><form id="loginForm"><div class="field"><label>Email</label><input type="email" id="loginEmail" required placeholder="Email Anda"></div><div class="field"><label>Kata sandi</label><input type="password" id="loginPassword" required placeholder="Kata sandi"></div><button class="btn" type="submit" style="width:100%">Masuk</button></form><p class="tiny" style="text-align:center">Belum punya akun? <a href="#" data-page="register">Daftar sekarang</a></p><p class="tiny" style="text-align:center"><a href="#" data-page="home">Kembali menjelajah</a></p></div></section>
+<section id="login" class="page"><div class="form card"><div class="brand" style="justify-content:center"><div class="logo">K</div><div>KIVANTA<small>Satu Dunia. Satu Platform.</small></div></div><h1 style="text-align:center;margin-top:22px">Masuk ke KIVANTA</h1><form id="loginForm"><div class="field"><label>Email</label><input type="email" id="loginEmail" required placeholder="Email Anda"></div><div class="field"><label>Kata sandi</label><input type="password" id="loginPassword" required placeholder="Kata sandi"></div><button class="btn" type="submit" style="width:100%">Masuk</button></form><p class="tiny" style="text-align:center">Belum punya akun? <a href="#" data-page="register">Daftar sekarang</a></p><p class="tiny" style="text-align:center"><a href="#" onclick="requestPasswordReset(event)">Lupa kata sandi?</a></p><p class="tiny" style="text-align:center"><a href="#" data-page="home">Kembali menjelajah</a></p></div></section>
+<div id="passwordModal" hidden style="position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.62);padding:18px;overflow:auto;align-items:center;justify-content:center"><div class="card" style="width:min(100%,440px);margin:12vh auto;padding:22px"><h2 id="passwordModalTitle">Atur Kata Sandi</h2><p id="passwordModalInfo" class="tiny">Masukkan informasi yang diminta.</p><form id="passwordModalForm"><div class="field" id="passwordEmailWrap"><label for="passwordResetEmail">Email akun KIVANTA</label><input id="passwordResetEmail" type="email" maxlength="254" autocomplete="email" placeholder="Email yang terdaftar"></div><div class="field" id="passwordNewWrap" hidden><label for="passwordNew">Kata sandi baru</label><input id="passwordNew" type="password" minlength="8" autocomplete="new-password" placeholder="Minimal 8 karakter"></div><div class="field" id="passwordConfirmWrap" hidden><label for="passwordConfirm">Ulangi kata sandi baru</label><input id="passwordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Ulangi kata sandi"></div><button class="btn" id="passwordModalSubmit" type="submit" style="width:100%">Kirim tautan pemulihan</button></form><button class="btn-light" type="button" onclick="closePasswordModal()" style="width:100%;margin-top:10px">Batal</button></div></div>
 <section id="register" class="page"><div class="form card"><h1>Bergabung dengan KIVANTA</h1><p class="sub">Satu Dunia. Satu Platform.</p><form id="registerForm"><div class="field"><label>Nama</label><input id="regName" required minlength="2" maxlength="60" autocomplete="name" placeholder="Nama panggilan"></div><div class="field"><label>Email</label><input id="regEmail" type="email" required maxlength="254" autocomplete="email" placeholder="Email Anda"></div><div class="field"><label>Kata sandi</label><input id="regPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Minimal 8 karakter"></div><div class="mutedbox">Gunakan kata sandi minimal 8 karakter. Jika konfirmasi email diaktifkan, buka email Anda untuk mengonfirmasi akun sebelum masuk.</div><div class="field"><label>Cerita singkat (opsional)</label><textarea id="regBio" placeholder="Ceritakan sedikit tentang dirimu"></textarea></div><button class="btn" id="registerSubmit" style="width:100%">Buat akun KIVANTA</button></form><p class="tiny">Sudah punya akun? <a href="#" data-page="login">Masuk</a></p><p class="tiny"><a href="#" data-page="home">Kembali ke beranda</a></p></div></section>
 <div class="tiny" style="text-align:center;margin:24px 0 4px">KIVANTA prototipe interaktif V5.24.41. Akun, profil, postingan, transaksi, dan arsip pesanan terhubung ke Supabase.</div>
 
@@ -199,6 +200,7 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
   </div>
   <button class="drawer-link" type="button" data-page="profile">👤　Akun dan Profil　›</button>
   <button class="drawer-link" type="button" data-page="help">ⓘ　Bantuan & Dukungan　›</button>
+  <button class="drawer-link" type="button" onclick="openPasswordChange()">🔐　Ganti Kata Sandi　›</button>
  </div>
  <div class="card section" id="sellerPaymentSettingsCard">
   <h2>Metode Pembayaran Penjual</h2>
@@ -1404,6 +1406,43 @@ async function saveAuthenticatedProfile(authUser,details={}){
  await loadCloudPosts();
 }
 function showAuthError(error){const message=error?.message||'Terjadi kesalahan. Coba kembali.';toast(message.length>150?message.slice(0,147)+'...':message);}
+function showPasswordModal(mode){
+ const modal=document.getElementById('passwordModal');if(!modal)return;
+ const emailWrap=document.getElementById('passwordEmailWrap'),newWrap=document.getElementById('passwordNewWrap'),confirmWrap=document.getElementById('passwordConfirmWrap');
+ const title=document.getElementById('passwordModalTitle'),info=document.getElementById('passwordModalInfo'),submit=document.getElementById('passwordModalSubmit');
+ emailWrap.hidden=mode!=='recovery';newWrap.hidden=mode==='recovery';confirmWrap.hidden=mode==='recovery';
+ title.textContent=mode==='recovery'?'Pulihkan Kata Sandi':'Atur Kata Sandi Baru';
+ info.textContent=mode==='recovery'?'Masukkan email akun. KIVANTA akan mengirim tautan pemulihan jika akun dapat dipulihkan.':'Buat kata sandi baru minimal 8 karakter.';
+ submit.textContent=mode==='recovery'?'Kirim tautan pemulihan':'Simpan kata sandi baru';
+ modal.dataset.mode=mode;modal.hidden=false;modal.style.display='flex';
+}
+function closePasswordModal(){const modal=document.getElementById('passwordModal');if(modal){modal.hidden=true;modal.style.display='none';}const form=document.getElementById('passwordModalForm');if(form)form.reset();}
+function requestPasswordReset(event){if(event)event.preventDefault();showPasswordModal('recovery');}
+function openPasswordChange(){if(!user?.id){toast('Silakan masuk terlebih dahulu.');go('login');return;}showPasswordModal('change');}
+document.getElementById('passwordModalForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const modal=document.getElementById('passwordModal');const mode=modal?.dataset.mode;const submit=document.getElementById('passwordModalSubmit');
+ if(!kivantaSupabase?.auth){toast('Layanan akun belum siap. Muat ulang halaman.');return;}
+ submit.disabled=true;
+ try{
+  if(mode==='recovery'){
+   const email=document.getElementById('passwordResetEmail').value.trim().toLowerCase();
+   if(!email){toast('Masukkan email akun terlebih dahulu.');return;}
+   const redirectTo=window.location.origin+window.location.pathname;
+   const {error}=await kivantaSupabase.auth.resetPasswordForEmail(email,{redirectTo});
+   if(error)throw error;
+   closePasswordModal();toast('Jika email terdaftar, tautan pemulihan akan dikirim. Periksa kotak masuk dan folder spam.');
+  }else{
+   const password=document.getElementById('passwordNew').value,confirm=document.getElementById('passwordConfirm').value;
+   if(password.length<8){toast('Kata sandi minimal 8 karakter.');return;}
+   if(password!==confirm){toast('Ulangi kata sandi dengan benar.');return;}
+   const {data,error}=await kivantaSupabase.auth.updateUser({password});
+   if(error)throw error;
+   if(!data?.user)throw new Error('Kata sandi belum berhasil diperbarui.');
+   closePasswordModal();toast('Kata sandi berhasil diperbarui.');
+  }
+ }catch(error){console.error('Pengaturan kata sandi:',error);showAuthError(error);}
+ finally{submit.disabled=false;}
+});
 document.getElementById('registerForm').onsubmit=async e=>{
  e.preventDefault();
  if(!kivantaSupabase){toast('Layanan akun belum termuat. Periksa koneksi internet lalu muat ulang halaman.');return;}
@@ -1469,6 +1508,7 @@ document.getElementById('registerForm').onsubmit=async e=>{
 // Supabase baru pulih setelah halaman selesai dibuka.
 if(kivantaSupabase?.auth?.onAuthStateChange){
  kivantaSupabase.auth.onAuthStateChange((event,session)=>{
+  if(event==='PASSWORD_RECOVERY'){showPasswordModal('change');return;}
   const authUser=session?.user;
   if(!authUser||!['INITIAL_SESSION','SIGNED_IN','TOKEN_REFRESHED'].includes(event))return;
   const sessionChanged=user.id!==authUser.id;
