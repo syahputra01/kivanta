@@ -70,7 +70,7 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
 <div id="accountSwitchOverlay" class="market-detail-overlay" hidden>
  <div class="market-detail-box" role="dialog" aria-modal="true" aria-labelledby="accountSwitchTitle">
   <div class="title-row"><h2 id="accountSwitchTitle">Ganti Akun</h2><button class="btn-light" type="button" id="closeAccountSwitch">Tutup ✕</button></div>
-  <p class="tiny">Pilih akun yang sudah ditambahkan pada perangkat ini.</p>
+  <p class="tiny">Pilih akun yang pernah digunakan. Demi keamanan, Anda perlu memasukkan kata sandi lagi. KIVANTA tidak menyimpan token sesi di daftar ini.</p>
   <div id="savedAccountList"></div>
   <button class="btn" type="button" id="addAnotherAccount" style="width:100%;margin-top:12px">＋ Tambah Akun</button>
  </div>
@@ -423,19 +423,26 @@ if(logoutButton){logoutButton.addEventListener('click',async()=>{
  finally{logoutButton.disabled=false;logoutButton.textContent=originalText;}
 });}
 
-// Pengelola akun tersimpan pada perangkat ini. Token sesi dikelola oleh Supabase Auth.
+// Daftar akun hanya menyimpan identitas dasar, bukan access/refresh token.
 const KV_ACCOUNT_LIST_KEY='kv_saved_accounts_v1';
-function readSavedAccounts(){const value=readLocal(KV_ACCOUNT_LIST_KEY,[]);return Array.isArray(value)?value.filter(x=>x&&x.id&&x.session?.refresh_token):[];}
+function readSavedAccounts(){
+ const value=readLocal(KV_ACCOUNT_LIST_KEY,[]);
+ if(!Array.isArray(value))return [];
+ const safe=value.filter(x=>x&&x.id&&x.email).map(x=>({id:String(x.id),email:String(x.email),name:String(x.name||x.email),savedAt:x.savedAt||''})).slice(0,5);
+ // Migrasi otomatis: hapus token sesi dan data profil lama dari daftar akun tersimpan.
+ try{if(JSON.stringify(value)!==JSON.stringify(safe))localStorage.setItem(KV_ACCOUNT_LIST_KEY,JSON.stringify(safe));}catch(error){console.warn('Daftar akun belum dapat diperbarui:',error);}
+ return safe;
+}
 async function rememberCurrentAccount(){
  if(!kivantaSupabase)return;
  try{
   const {data,error}=await kivantaSupabase.auth.getSession();
   if(error||!data.session?.user)return;
-  const session=data.session, profile=readLocal('kv_user',null)||user||{};
-  const accounts=readSavedAccounts().filter(x=>x.id!==session.user.id);
-  accounts.unshift({id:session.user.id,email:session.user.email||profile.email||'',name:profile.name||session.user.user_metadata?.full_name||session.user.email||'Anggota KIVANTA',profile,session,savedAt:new Date().toISOString()});
+  const authUser=data.session.user,profile=readLocal('kv_user',null)||user||{};
+  const accounts=readSavedAccounts().filter(x=>x.id!==authUser.id);
+  accounts.unshift({id:authUser.id,email:authUser.email||profile.email||'',name:profile.name||authUser.user_metadata?.full_name||authUser.email||'Anggota KIVANTA',savedAt:new Date().toISOString()});
   localStorage.setItem(KV_ACCOUNT_LIST_KEY,JSON.stringify(accounts.slice(0,5)));
- }catch(error){console.warn('Sesi akun belum dapat disimpan untuk perpindahan:',error);}
+ }catch(error){console.warn('Identitas akun belum dapat disimpan untuk perpindahan:',error);}
 }
 function closeAccountSwitcher(){const overlay=document.getElementById('accountSwitchOverlay');if(overlay)overlay.hidden=true;}
 async function openAccountSwitcher(){
@@ -443,28 +450,32 @@ async function openAccountSwitcher(){
  if(!overlay||!list)return;
  await rememberCurrentAccount();
  const accounts=readSavedAccounts(),activeId=user?.id;
- list.innerHTML=accounts.length?accounts.map(a=>'<button type="button" class="drawer-link" data-switch-account="'+escapeHTML(a.id)+'" style="border:1px solid #e8edf5;border-radius:12px;margin:8px 0;padding:14px"><span style="font-size:24px">👤</span><span style="display:block;text-align:left;flex:1"><b>'+escapeHTML(a.name||a.email||'Anggota KIVANTA')+'</b><small style="display:block;color:#75819a;font-weight:500">'+escapeHTML(a.email||'')+'</small></span>'+(a.id===activeId?'<span style="color:#16834b;font-size:12px">Sedang aktif</span>':'<span>›</span>')+'</button>').join(''):'<p class="tiny">Belum ada akun tersimpan. Gunakan Tambah Akun untuk masuk dengan akun lain.</p>';
+ list.innerHTML=accounts.length?accounts.map(a=>'<button type="button" class="drawer-link" data-switch-account="'+escapeHTML(a.id)+'" style="border:1px solid #e8edf5;border-radius:12px;margin:8px 0;padding:14px"><span style="font-size:24px">👤</span><span style="display:block;text-align:left;flex:1"><b>'+escapeHTML(a.name||a.email||'Anggota KIVANTA')+'</b><small style="display:block;color:#75819a;font-weight:500">'+escapeHTML(a.email||'')+'</small></span>'+(a.id===activeId?'<span style="color:#16834b;font-size:12px">Sedang aktif</span>':'<span>Masuk lagi ›</span>')+'</button>').join(''):'<p class="tiny">Belum ada akun tersimpan. Gunakan Tambah Akun untuk masuk dengan akun lain.</p>';
  overlay.hidden=false;
+}
+async function startSavedAccountLogin(email=''){
+ if(!kivantaSupabase){toast('Layanan akun belum siap. Muat ulang halaman.');return;}
+ try{
+  await rememberCurrentAccount();
+  const {error}=await kivantaSupabase.auth.signOut();
+  if(error)throw error;
+  localStorage.removeItem('kv_user');
+  user={name:'Anggota KIVANTA',email:'',bio:'Jelajahi minat, temukan teman, dan tumbuh bersama.'};
+  closeAccountSwitcher();
+  render();
+  showPage('login');
+  const emailInput=document.getElementById('loginEmail');
+  if(emailInput){emailInput.value=email||'';emailInput.focus();}
+  toast(email?'Masukkan kata sandi akun tersebut untuk melanjutkan.':'Masuk dengan akun lain menggunakan email dan kata sandinya.');
+ }catch(error){console.error('Persiapan masuk akun:',error);showAuthError(error);}
 }
 async function switchSavedAccount(accountId){
  const item=readSavedAccounts().find(a=>a.id===accountId);
- if(!item||!kivantaSupabase){toast('Akun tersimpan tidak ditemukan.');return;}
+ if(!item){toast('Akun tersimpan tidak ditemukan.');return;}
  if(accountId===user?.id){closeAccountSwitcher();toast('Akun ini sedang digunakan.');return;}
  const buttons=document.querySelectorAll('[data-switch-account]');buttons.forEach(b=>b.disabled=true);
- try{
-  await rememberCurrentAccount();
-  const {data,error}=await kivantaSupabase.auth.setSession({access_token:item.session.access_token,refresh_token:item.session.refresh_token});
-  if(error)throw error;
-  if(!data.user)throw new Error('Sesi akun tidak dapat dipulihkan. Silakan masuk kembali.');
-  user={...(item.profile||{}),id:data.user.id,email:data.user.email||item.email||''};
-  localStorage.setItem('kv_user',JSON.stringify(user));
-  await saveAuthenticatedProfile(data.user);
-  closeAccountSwitcher();render();showPage('home');
-  toast('Berhasil berpindah ke akun '+(user.name||user.email)+'.');
- }catch(error){
-  console.error('Ganti akun gagal:',error);
-  toast('Sesi akun ini sudah tidak berlaku. Silakan tambah akun dan masuk kembali.');
- }finally{document.querySelectorAll('[data-switch-account]').forEach(b=>b.disabled=false);}
+ await startSavedAccountLogin(item.email);
+ buttons.forEach(b=>b.disabled=false);
 }
 function closeMenu(){document.getElementById('appDrawer').classList.remove('open');document.getElementById('menuBackdrop').classList.remove('open')}
 document.getElementById('openMenu').onclick=()=>{document.getElementById('appDrawer').classList.add('open');document.getElementById('menuBackdrop').classList.add('open')};
@@ -473,7 +484,7 @@ document.getElementById('openAccountSwitcher')?.addEventListener('click',()=>{cl
 document.getElementById('closeAccountSwitch')?.addEventListener('click',closeAccountSwitcher);
 document.getElementById('accountSwitchOverlay')?.addEventListener('click',e=>{if(e.target.id==='accountSwitchOverlay')closeAccountSwitcher();});
 document.getElementById('savedAccountList')?.addEventListener('click',e=>{const b=e.target.closest('[data-switch-account]');if(b)switchSavedAccount(b.dataset.switchAccount);});
-document.getElementById('addAnotherAccount')?.addEventListener('click',async()=>{await rememberCurrentAccount();closeAccountSwitcher();go('login');toast('Masuk dengan akun lain. Akun sebelumnya tetap tersimpan di perangkat ini.');});
+document.getElementById('addAnotherAccount')?.addEventListener('click',()=>startSavedAccountLogin());
 
 localStorage.removeItem('kv_unread_notifications');
 let currentPage='home';
