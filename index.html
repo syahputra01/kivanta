@@ -503,6 +503,8 @@ try{
  if(!history.state||!history.state.kivantaPage)history.replaceState({kivantaPage:currentPage},'',location.href);
  window.addEventListener('popstate',event=>{
   const state=event.state||{};
+  const communityOverlay=document.getElementById('communityDetailOverlay');
+  if(communityOverlay&&communityOverlay.style.display==='block'&&!state.kivantaCommunityDetail){closeCommunityDetail();return;}
   const page=state.kivantaPage;
   const detail=document.getElementById('marketProductDetail');
   // Tutup detail terlebih dahulu; tombol Kembali tidak boleh meninggalkan Marketplace.
@@ -1114,7 +1116,7 @@ function renderCommunityDetail(){
  const followed=getFollowedCommunities().includes(activeCommunityName);const btn=document.getElementById('communityDetailFollow');
  if(btn){btn.textContent=followed?'Berhenti Mengikuti':'＋ Ikuti Komunitas';btn.dataset.followed=followed?'1':'0';}
 }
-function closeCommunityDetail(){const el=document.getElementById('communityDetailOverlay');if(!el)return;el.style.display='none';document.body.style.overflow='';}
+function closeCommunityDetail(){if(history.state?.kivantaCommunityDetail){try{history.back();return;}catch(_){}}const el=document.getElementById('communityDetailOverlay');if(!el)return;el.style.display='none';document.body.style.overflow='';}
 function openTopicPosts(topic){
  const search=document.getElementById('discoverSearch');if(search)search.value='';
  activeTopicFilter='all';setDiscoverTab('posts');
@@ -2396,6 +2398,7 @@ async function openCloudCommunity(id){
  const c=kvCloudCommunities.find(x=>x.id===id);if(!c)return;kvActiveCommunityId=id;activeCommunityDetailTab='discussion';
  document.getElementById('communityDetailTitle').textContent=c.name;
  document.getElementById('communityDetailMeta').textContent=(c.archived_at?'📦 Diarsipkan · ':'👥 ')+kvCommunityMemberCount(id)+' anggota · '+(c.join_policy==='open'?'Komunitas terbuka':'Dengan persetujuan');
+ if(!history.state?.kivantaCommunityDetail){try{history.pushState({...history.state,kivantaPage:currentPage,kivantaCommunityDetail:true},'',location.pathname+location.search+'#kvcommunity='+encodeURIComponent(id));}catch(_){}}
  document.getElementById('communityDetailOverlay').style.display='block';document.body.style.overflow='hidden';
  document.querySelectorAll('[data-community-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.communityDetailTab==='discussion'));
  document.getElementById('communityDetailFollow').style.display='none';await renderCloudCommunityDetail();
