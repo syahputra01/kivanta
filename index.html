@@ -2433,9 +2433,9 @@ async function renderCloudCommunityDetail(){
     html+='<div class="card section"><b>'+escapeHTML(author)+'</b>';
     if(p.content)html+='<p style="white-space:pre-wrap">'+escapeHTML(p.content)+'</p>';
     html+=mediaMarkup+'<div class="tiny">'+kvDateLabel(p.created_at)+'</div>';
-    html+='<div class="post-actions" style="justify-content:flex-start;gap:12px;flex-wrap:wrap"><button class="btn-light" type="button" data-community-like="'+p.id+'">'+(liked?'❤️ Disukai':'♡ Suka')+' · '+postReactions.length+'</button><button class="btn-light" type="button" data-community-scroll-comments="'+p.id+'">💬 Komentar · '+postComments.length+'</button>';
+    html+='<div class="post-actions" style="justify-content:flex-start;gap:12px;flex-wrap:wrap"><button class="btn-light" type="button" data-community-like="'+p.id+'">'+(liked?'❤️ Disukai':'♡ Suka')+' · '+postReactions.length+'</button><button class="btn-light" type="button" data-community-scroll-comments="'+p.id+'" aria-expanded="false">💬 Komentar · '+postComments.length+'</button>';
     if(p.author_id===user.id||manager)html+='<button class="btn-light" type="button" data-delete-community-post="'+p.id+'">'+(p.author_id===user.id?'Hapus':'Hapus kiriman anggota')+'</button>';
-    html+='</div><div id="community-comments-'+p.id+'" class="section" style="border-top:1px solid var(--line);padding-top:12px"><b>Komentar</b>';
+    html+='</div><div id="community-comments-'+p.id+'" class="section" hidden style="border-top:1px solid var(--line);padding-top:12px"><b>Komentar</b>';
     if(postComments.length){postComments.forEach(cm=>{html+='<div class="message" style="align-items:flex-start;margin-top:10px"><div class="grow"><b>'+escapeHTML(profiles[cm.author_id]||'Anggota KIVANTA')+'</b><div style="white-space:pre-wrap">'+escapeHTML(cm.content)+'</div><div class="tiny">'+kvDateLabel(cm.created_at)+'</div></div>';if(cm.author_id===user.id||manager)html+='<button class="btn-light" type="button" data-delete-community-comment="'+cm.id+'">Hapus</button>';html+='</div>';});}
     else html+='<p class="tiny">Belum ada komentar. Jadilah yang pertama berkomentar.</p>';
     if(me?.status==='active')html+='<form data-community-comment-form="'+p.id+'" style="display:flex;gap:8px;margin-top:12px"><input maxlength="2000" required placeholder="Tulis komentar..." aria-label="Tulis komentar" style="min-width:0;flex:1;border:1px solid #dfe6f5;border-radius:22px;padding:11px 14px;background:#fbfcff"><button class="btn" type="submit">Kirim</button></form>';
@@ -2478,8 +2478,13 @@ function bindCommunityDiscussionVideos(){
       if(!video.isConnected)return;
       if(Number(video.dataset.kvCommunityVisibleRatio||0)<0.15)video.pause();
      },500));
-    }else if(video.dataset.kvCommunityPauseTimer){
-     clearTimeout(Number(video.dataset.kvCommunityPauseTimer));delete video.dataset.kvCommunityPauseTimer;
+    }else{
+     if(video.dataset.kvCommunityPauseTimer){clearTimeout(Number(video.dataset.kvCommunityPauseTimer));delete video.dataset.kvCommunityPauseTimer;}
+     if(entry.intersectionRatio>=0.5&&video.paused&&!video.ended){
+      video.muted=true;
+      const attempt=video.play();
+      if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{});
+     }
     }
    });
   },{threshold:[0,0.15,0.5]});
@@ -2516,7 +2521,7 @@ async function deleteCommunityComment(commentId){
 document.addEventListener('click',function(event){
  const target=event.target instanceof Element?event.target:null;if(!target)return;
  const like=target.closest('[data-community-like]');if(like){event.preventDefault();toggleCommunityReaction(like.dataset.communityLike);return;}
- const scroll=target.closest('[data-community-scroll-comments]');if(scroll){event.preventDefault();document.getElementById('community-comments-'+scroll.dataset.communityScrollComments)?.scrollIntoView({behavior:'smooth',block:'center'});return;}
+ const scroll=target.closest('[data-community-scroll-comments]');if(scroll){event.preventDefault();const panel=document.getElementById('community-comments-'+scroll.dataset.communityScrollComments);if(panel){const opening=panel.hidden;panel.hidden=!opening;scroll.setAttribute('aria-expanded',String(opening));if(opening)panel.scrollIntoView({behavior:'smooth',block:'nearest'});}return;}
  const removePost=target.closest('[data-delete-community-post]');if(removePost){event.preventDefault();deleteCloudCommunityPost(removePost.dataset.deleteCommunityPost);return;}
  const removeComment=target.closest('[data-delete-community-comment]');if(removeComment){event.preventDefault();deleteCommunityComment(removeComment.dataset.deleteCommunityComment);}
 });
