@@ -2456,7 +2456,7 @@ async function renderCloudCommunityDetail(){
     const historyIds=[...new Set((removalRows||[]).flatMap(h=>[h.removed_user_id,h.removed_by]).filter(Boolean))];let historyProfiles={};
     if(historyIds.length){const {data:historyProfileRows,error:historyProfileError}=await kivantaSupabase.from('profiles').select('id,full_name,username').in('id',historyIds);if(historyProfileError)throw historyProfileError;(historyProfileRows||[]).forEach(p=>historyProfiles[p.id]=(p.full_name||'').trim()||(p.username||'').trim()||'Anggota KIVANTA');}
     const historyMarkup=(removalRows||[]).length?(removalRows||[]).map(h=>'<div class="message"><div class="grow"><b>'+escapeHTML(historyProfiles[h.removed_user_id]||'Anggota KIVANTA')+'</b><div class="tiny">Dikeluarkan oleh '+escapeHTML(historyProfiles[h.removed_by]||'Pengelola komunitas')+' · '+(h.removed_role==='admin'?'Pengelola':'Anggota')+'</div><div class="tiny">'+kvDateLabel(h.removed_at)+'</div></div></div>').join(''):'<p class="tiny">Belum ada anggota yang dikeluarkan.</p>';
-    management='<div class="section"><h3>Pengelolaan pemilik</h3>'+(c.archived_at?'<button class="btn" type="button" data-restore-community="'+id+'">Pulihkan Komunitas</button>':'<button class="btn-light" type="button" data-archive-community="'+id+'">Arsipkan Komunitas</button>')+'<p class="tiny">Arsip tidak menghapus anggota, diskusi, atau data komunitas.</p><form id="communityTransferForm" data-community-id="'+id+'" class="section"><div class="field"><label for="communityNewOwner">Pindahkan kepemilikan kepada anggota aktif</label><select id="communityNewOwner" name="newOwner" required '+(candidates.length?'':'disabled')+'><option value="">'+(candidates.length?'Pilih anggota':'Belum ada anggota aktif lain')+'</option>'+options+'</select></div><button class="btn" type="submit" '+(candidates.length?'':'disabled')+'>Pindahkan Kepemilikan</button><p class="tiny">Pemilik lama akan menjadi admin. Tindakan ini tidak menghapus komunitas.</p></form><div class="section"><h3>Riwayat Anggota Dikeluarkan</h3>'+historyMarkup+'</div></div>';
+    management='<div class="section"><h3>Pengelolaan pemilik</h3>'+(c.archived_at?'<button class="btn" type="button" data-restore-community="'+id+'">Pulihkan Komunitas</button>':'<button class="btn-light" type="button" data-archive-community="'+id+'">Arsipkan Komunitas</button>')+'<p class="tiny">Arsip tidak menghapus anggota, diskusi, atau data komunitas.</p><form id="communityTransferForm" data-community-id="'+id+'" class="section"><div class="field"><label for="communityNewOwner">Pindahkan kepemilikan kepada anggota aktif</label><select id="communityNewOwner" name="newOwner" required '+(candidates.length?'':'disabled')+'><option value="">'+(candidates.length?'Pilih anggota':'Belum ada anggota aktif lain')+'</option>'+options+'</select></div><button class="btn" type="submit" '+(candidates.length?'':'disabled')+'>Pindahkan Kepemilikan</button><p class="tiny">Pemilik lama akan menjadi admin. Tindakan ini tidak menghapus komunitas.</p></form><div class="section"><h3>Riwayat Anggota Dikeluarkan</h3>'+historyMarkup+'</div><div class="section" style="border-top:1px solid var(--line);padding-top:14px"><h3>Zona Penghapusan</h3><p class="tiny">Penghapusan permanen tidak dapat dibatalkan. Data anggota, diskusi, komentar, reaksi, notifikasi, dan riwayat komunitas akan ikut dihapus. Acara terkait tetap ada sebagai acara umum.</p><button class="btn-light" type="button" data-delete-community-permanently="'+id+'" style="color:#b42318;border-color:#f2c7c7">Hapus Komunitas Permanen</button></div></div>';
    }
    target.innerHTML='<div class="card"><div class="community-cover">👥</div><h3>'+escapeHTML(c.name)+'</h3><p>'+escapeHTML(c.description||'Belum ada deskripsi.')+'</p><p class="tiny">'+kvCommunityMemberCount(id)+' anggota · '+(c.join_policy==='open'?'Terbuka':'Bergabung dengan persetujuan')+'</p>'+(c.archived_at?'<div class="mutedbox">Komunitas sedang diarsipkan.</div>':'')+(manager?'<div class="mutedbox">Anda adalah pengelola komunitas ini.</div>':'')+management+'</div>';
   }
@@ -2569,6 +2569,32 @@ async function createCloudCommunityPost(e){
  }
 }
 async function deleteCloudCommunityPost(id){if(!confirm('Hapus diskusi ini?'))return;try{const {data:row,error:readError}=await kivantaSupabase.from('kivanta_community_posts').select('media_path,media_type,author_id').eq('id',id).single();if(readError)throw readError;const {error}=await kivantaSupabase.from('kivanta_community_posts').delete().eq('id',id);if(error)throw error;await renderCloudCommunityDetail();toast('Diskusi dihapus.');if(row?.media_path){const bucket=row.media_type==='video'?'post-videos':'post-images';const {error:removeError}=await kivantaSupabase.storage.from(bucket).remove([row.media_path]);if(removeError)console.warn('Media diskusi tidak terhapus otomatis; data diskusi sudah dihapus:',removeError);}}catch(e){toast('Tidak dapat menghapus diskusi: '+(e.message||'Coba lagi.'));}}
+async function deleteCloudCommunityPermanently(id){
+ const community=kvCloudCommunities.find(c=>c.id===id);
+ if(!community||community.owner_id!==user.id){toast('Hanya Pemilik komunitas yang dapat menghapus komunitas.');return;}
+ const typed=prompt('Penghapusan ini PERMANEN dan tidak dapat dibatalkan. Semua data komunitas akan dihapus.\n\nKetik nama komunitas persis untuk melanjutkan:\n'+community.name);
+ if(typed===null)return;
+ if(typed.trim()!==community.name){toast('Nama komunitas tidak cocok. Penghapusan dibatalkan.');return;}
+ if(!confirm('Konfirmasi terakhir: hapus permanen komunitas "'+community.name+'"?'))return;
+ try{
+  const {data:sessionData,error:sessionError}=await kivantaSupabase.auth.getSession();
+  if(sessionError)throw sessionError;
+  const token=sessionData?.session?.access_token;
+  if(!token)throw new Error('Sesi masuk berakhir. Silakan masuk kembali.');
+  const response=await fetch(KIVANTA_SUPABASE_URL+'/functions/v1/kivanta-delete-community',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'apikey':KIVANTA_SUPABASE_KEY},
+   body:JSON.stringify({community_id:id})
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.ok)throw new Error(result.error||'Penghapusan komunitas gagal.');
+  document.getElementById('communityDetailOverlay').style.display='none';document.body.style.overflow='';
+  kvActiveCommunityId=null;
+  await loadCommunityData();
+  if(result.storage_cleanup_warning)toast('Komunitas terhapus, tetapi ada file media yang belum berhasil dibersihkan. Hubungi pengelola.');
+  else toast('Komunitas "'+community.name+'" berhasil dihapus permanen.');
+ }catch(e){toast('Gagal menghapus komunitas: '+(e.message||'Coba lagi.'));}
+}
 async function archiveCloudCommunity(id){if(!confirm('Arsipkan komunitas ini? Data dan anggota tidak akan dihapus.'))return;try{const {error}=await kivantaSupabase.rpc('kivanta_archive_community',{p_community_id:id});if(error)throw error;await loadCommunityData();await openCloudCommunity(id);activeCommunityDetailTab='about';document.querySelectorAll('[data-community-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.communityDetailTab==='about'));await renderCloudCommunityDetail();toast('Komunitas berhasil diarsipkan.');}catch(e){toast('Gagal mengarsipkan komunitas: '+(e.message||'Coba lagi.'));}}
 async function restoreCloudCommunity(id){try{const {error}=await kivantaSupabase.rpc('kivanta_restore_community',{p_community_id:id});if(error)throw error;await loadCommunityData();await openCloudCommunity(id);activeCommunityDetailTab='about';document.querySelectorAll('[data-community-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.communityDetailTab==='about'));await renderCloudCommunityDetail();toast('Komunitas berhasil dipulihkan.');}catch(e){toast('Gagal memulihkan komunitas: '+(e.message||'Coba lagi.'));}}
 async function transferCloudCommunityOwnership(form){const id=form.dataset.communityId,select=form.querySelector('[name="newOwner"]'),newOwner=select?.value;if(!newOwner){toast('Pilih anggota aktif sebagai pemilik baru.');return;}if(!confirm('Pindahkan kepemilikan komunitas kepada anggota yang dipilih? Pemilik lama akan menjadi admin.'))return;const button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent='Memindahkan...';}try{const {error}=await kivantaSupabase.rpc('kivanta_transfer_community_ownership',{p_community_id:id,p_new_owner_id:newOwner});if(error)throw error;await loadCommunityData();await openCloudCommunity(id);activeCommunityDetailTab='about';document.querySelectorAll('[data-community-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.communityDetailTab==='about'));await renderCloudCommunityDetail();toast('Kepemilikan komunitas berhasil dipindahkan.');}catch(e){toast('Gagal memindahkan kepemilikan: '+(e.message||'Coba lagi.'));if(button){button.disabled=false;button.textContent='Pindahkan Kepemilikan';}}}
@@ -2598,6 +2624,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.rejectMember){reviewCommunityMember(t.dataset.rejectMember,'rejected');return;}
  if(t.dataset.removeCommunityMember){removeCloudCommunityMember(t.dataset.removeCommunityMember);return;}
  if(t.dataset.deleteCommunityPost){deleteCloudCommunityPost(t.dataset.deleteCommunityPost);return;}
+ if(t.dataset.deleteCommunityPermanently){deleteCloudCommunityPermanently(t.dataset.deleteCommunityPermanently);return;}
  if(t.dataset.archiveCommunity){archiveCloudCommunity(t.dataset.archiveCommunity);return;}
  if(t.dataset.restoreCommunity){restoreCloudCommunity(t.dataset.restoreCommunity);return;}
  if(t.dataset.joinEvent){joinCloudEvent(t.dataset.joinEvent);return;}
