@@ -504,7 +504,7 @@ try{
  window.addEventListener('popstate',event=>{
   const state=event.state||{};
   const communityOverlay=document.getElementById('communityDetailOverlay');
-  if(communityOverlay&&communityOverlay.style.display==='block'&&!state.kivantaCommunityDetail){closeCommunityDetail();return;}
+  if(communityOverlay&&communityOverlay.style.display==='block'){communityOverlay.style.display='none';document.body.style.overflow='';const page=currentPage;if(page&&document.getElementById(page)){try{history.pushState({kivantaPage:page},'',location.pathname+location.search+'#kvpage='+encodeURIComponent(page));}catch(_){} }return;}
   const page=state.kivantaPage;
   const detail=document.getElementById('marketProductDetail');
   // Tutup detail terlebih dahulu; tombol Kembali tidak boleh meninggalkan Marketplace.
@@ -1116,7 +1116,7 @@ function renderCommunityDetail(){
  const followed=getFollowedCommunities().includes(activeCommunityName);const btn=document.getElementById('communityDetailFollow');
  if(btn){btn.textContent=followed?'Berhenti Mengikuti':'＋ Ikuti Komunitas';btn.dataset.followed=followed?'1':'0';}
 }
-function closeCommunityDetail(){if(history.state?.kivantaCommunityDetail){try{history.back();return;}catch(_){}}const el=document.getElementById('communityDetailOverlay');if(!el)return;el.style.display='none';document.body.style.overflow='';}
+function closeCommunityDetail(){const el=document.getElementById('communityDetailOverlay');if(!el)return;if(history.state?.kivantaCommunityDetail){try{history.back();return;}catch(_){}}el.style.display='none';document.body.style.overflow='';}
 function openTopicPosts(topic){
  const search=document.getElementById('discoverSearch');if(search)search.value='';
  activeTopicFilter='all';setDiscoverTab('posts');
