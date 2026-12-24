@@ -2240,8 +2240,10 @@ async function sellerPaymentDecision(id,accepted){
 }
 async function sellerShipOrder(id){
  const courier=prompt('Nama kurir / jasa pengiriman:');if(!courier?.trim())return;
- const tracking=prompt('Nomor resi / bukti pengiriman (jika tidak ada, isi tanda -):');if(tracking===null||!tracking.trim())return;
- return runOrderRpc('kivanta_seller_order_action',{p_order_id:id,p_action:'ship',p_courier_name:courier.trim().slice(0,100),p_tracking_number:tracking.trim().slice(0,120),p_note:null},'Data pengiriman disimpan.');
+ const tracking=prompt('Nomor resi pengiriman yang valid:');if(tracking===null)return;
+ const cleanTracking=tracking.trim();
+ if(!cleanTracking||['-','N/A','NA','TIDAK ADA','BELUM ADA'].includes(cleanTracking.toUpperCase())){toast('Nomor resi yang valid wajib diisi.');return;}
+ return runOrderRpc('kivanta_seller_order_action',{p_order_id:id,p_action:'ship',p_courier_name:courier.trim().slice(0,100),p_tracking_number:cleanTracking.slice(0,120),p_note:null},'Data pengiriman disimpan.');
 }
 async function buyerConfirmReceived(id){if(confirm('Konfirmasi bahwa barang sudah diterima?'))return runOrderRpc('kivanta_buyer_confirm_delivery',{p_order_id:id},'Pesanan selesai. Silakan berikan ulasan.');}
 async function submitProductReview(orderId,productId,sellerId){
