@@ -1615,9 +1615,11 @@ if(kivantaSupabase?.auth?.onAuthStateChange){
  kivantaSupabase.auth.onAuthStateChange((event,session)=>{
   if(event==='PASSWORD_RECOVERY'){showPasswordModal('change');return;}
   const authUser=session?.user;
-  if(!authUser){const adminPanel=document.getElementById('serviceAdminPanel');if(adminPanel)adminPanel.hidden=true;return;}\n   if(!['INITIAL_SESSION','SIGNED_IN','TOKEN_REFRESHED'].includes(event))return;
+  if(!authUser){const adminPanel=document.getElementById('serviceAdminPanel');if(adminPanel)adminPanel.hidden=true;return;}
+   if(!['INITIAL_SESSION','SIGNED_IN','TOKEN_REFRESHED'].includes(event))return;
   const sessionChanged=user.id!==authUser.id;
-  user={...user,id:authUser.id,name:user.name||authUser.user_metadata?.full_name||authUser.email?.split('@')[0]||'Anggota KIVANTA',email:authUser.email||user.email||''};\n   checkServiceAdminAccess();
+  user={...user,id:authUser.id,name:user.name||authUser.user_metadata?.full_name||authUser.email?.split('@')[0]||'Anggota KIVANTA',email:authUser.email||user.email||''};
+   checkServiceAdminAccess();
   if(sessionChanged){
    try{localStorage.setItem('kv_user',JSON.stringify(user));}catch(storageError){console.warn('Sesi lokal belum dapat disimpan:',storageError);}
   }
