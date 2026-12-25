@@ -3358,6 +3358,57 @@ async function loadAdminMemberActivity(userId,container){
  }catch(e){container.replaceChildren();const error=document.createElement('p');error.className='tiny';error.textContent='Tidak dapat memuat aktivitas anggota: '+(e.message||e);container.appendChild(error);}
 }
 
+async function loadAdminMemberTransactions(userId,container){
+ if(!container||!userId)return;
+ container.replaceChildren();
+ const loading=document.createElement('p');loading.className='tiny';loading.textContent='Memuat rincian transaksi (hanya-baca)...';container.appendChild(loading);
+ try{
+  const {data,error}=await kivantaSupabase.rpc('kivanta_admin_member_transaction_details',{p_user_id:userId});
+  if(error)throw error;
+  if(!data)throw new Error('Rincian transaksi tidak tersedia.');
+  container.replaceChildren();
+  const addSection=(title,rows,renderRow,emptyText)=>{
+   const section=document.createElement('section');section.style.marginTop='12px';
+   const heading=document.createElement('b');heading.textContent=title;section.appendChild(heading);
+   if(!Array.isArray(rows)||!rows.length){const empty=document.createElement('p');empty.className='tiny';empty.textContent=emptyText||'Tidak ada data.';section.appendChild(empty);}
+   else rows.forEach(row=>{const card=document.createElement('div');card.className='card tiny';card.style.marginTop='7px';renderRow(card,row);section.appendChild(card);});
+   container.appendChild(section);
+  };
+  const statusLabel=value=>({'completed':'Selesai','paid':'Dibayar','processing':'Diproses','pending_confirmation':'Menunggu konfirmasi','proof_submitted':'Bukti dikirim','cancelled':'Dibatalkan','unpaid':'Belum dibayar','rejected':'Ditolak'}[String(value||'').toLowerCase()]||value||'Tidak tercatat');
+  addSection('Daftar pesanan Marketplace',data.orders,(card,row)=>{
+   const title=document.createElement('b');title.textContent=(row.order_code||'Pesanan')+' • '+(row.role||''); 
+   const product=document.createElement('div');product.textContent=row.product_title||'Produk tidak tercatat';
+   const status=document.createElement('div');status.textContent='Pesanan: '+statusLabel(row.order_status)+' | Pembayaran: '+statusLabel(row.payment_status);
+   const amount=document.createElement('div');amount.textContent='Total: '+(Number(row.total_amount||0)).toLocaleString('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0});
+   const refs=document.createElement('div');refs.textContent='Bukti: '+Number(row.proof_count||0)+' | Riwayat status: '+Number(row.history_count||0)+' | Komisi terkait: '+Number(row.commission_count||0);
+   const when=document.createElement('div');when.textContent=row.created_at?new Date(row.created_at).toLocaleString('id-ID'):'Tanggal tidak tersedia';
+   card.append(title,product,status,amount,refs,when);
+  },'Tidak ada pesanan Marketplace.');
+  addSection('Catatan komisi',data.commissions,(card,row)=>{
+   const title=document.createElement('b');title.textContent=(row.order_code||'Komisi')+' • '+(row.product_title||'Produk');
+   const amount=document.createElement('div');amount.textContent='Komisi: '+Number(row.commission_amount||0).toLocaleString('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0})+' | Bersih penjual: '+Number(row.seller_net||0).toLocaleString('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0});
+   const note=document.createElement('div');note.textContent=row.payment_status||'Status pencairan belum tersedia.';
+   card.append(title,amount,note);
+  },'Tidak ada catatan komisi.');
+  addSection('Produk milik anggota',data.products,(card,row)=>{
+   const title=document.createElement('b');title.textContent=row.title||'Produk';
+   const detail=document.createElement('div');detail.textContent='Status: '+(row.status||'Tidak tercatat')+' | Stok: '+Number(row.stock||0)+' | Harga: '+Number(row.price||0).toLocaleString('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0});
+   card.append(title,detail);
+  },'Tidak ada produk.');
+  addSection('Percakapan Marketplace',data.conversations,(card,row)=>{
+   const detail=document.createElement('div');detail.textContent='Jumlah pesan: '+Number(row.message_count||0)+' | Pesan dari anggota ini: '+Number(row.member_message_count||0);
+   const when=document.createElement('div');when.textContent=row.updated_at?'Aktivitas terakhir: '+new Date(row.updated_at).toLocaleString('id-ID'):'Tanggal tidak tersedia';
+   card.append(detail,when);
+  },'Tidak ada percakapan.');
+  addSection('Ulasan produk',data.reviews,(card,row)=>{
+   const rating=document.createElement('b');rating.textContent='Penilaian: '+Number(row.rating||0)+'/5';
+   const text=document.createElement('div');text.textContent=row.review_text_present?'Teks ulasan tersimpan (isi tidak ditampilkan).':'Tidak ada teks ulasan.';
+   card.append(rating,text);
+  },'Tidak ada ulasan.');
+  const warning=document.createElement('p');warning.className='tiny mutedbox';warning.style.marginTop='12px';warning.textContent=(data.commission_status_note||'Status pencairan komisi belum tersedia.')+' '+(data.privacy_note||'Rincian ini hanya-baca.');container.appendChild(warning);
+ }catch(e){container.replaceChildren();const error=document.createElement('p');error.className='tiny';error.textContent='Tidak dapat memuat rincian transaksi: '+(e.message||e);container.appendChild(error);}
+}
+
 function renderAdminMembers(){
  const box=document.getElementById('adminMembers');if(!box)return;
  const query=(document.getElementById('adminMemberSearch')?.value||'').trim().toLocaleLowerCase('id-ID');
@@ -3378,6 +3429,9 @@ function renderAdminMembers(){
   const activityBox=document.createElement('div');activityBox.className='tiny';activityBox.style.marginTop='10px';
   const activityButton=document.createElement('button');activityButton.type='button';activityButton.className='btn-light';activityButton.textContent='Lihat aktivitas anggota';activityButton.addEventListener('click',event=>{event.stopPropagation();loadAdminMemberActivity(member.user_id,activityBox);});
   activityBox.appendChild(activityButton);
+  const transactionButton=document.createElement('button');transactionButton.type='button';transactionButton.className='btn-light';transactionButton.style.marginTop='6px';transactionButton.textContent='Rincian transaksi Marketplace (hanya-baca)';
+  transactionButton.addEventListener('click',event=>{event.stopPropagation();let transactionBox=activityBox.querySelector('[data-admin-member-transactions]');if(!transactionBox){transactionBox=document.createElement('div');transactionBox.dataset.adminMemberTransactions='true';transactionBox.style.marginTop='8px';activityBox.appendChild(transactionBox);}loadAdminMemberTransactions(member.user_id,transactionBox);});
+  activityBox.appendChild(transactionButton);
   const postsButton=document.createElement('button');postsButton.type='button';postsButton.className='btn-light';postsButton.style.marginTop='6px';postsButton.textContent='Lihat & kelola postingan anggota';postsButton.addEventListener('click',event=>{event.stopPropagation();let postsBox=activityBox.querySelector('[data-admin-member-posts]');if(!postsBox){postsBox=document.createElement('div');postsBox.dataset.adminMemberPosts='true';postsBox.style.marginTop='8px';activityBox.appendChild(postsBox);}loadAdminMemberPosts(member.user_id,postsBox);});activityBox.appendChild(postsButton);
   const deleteCheckButton=document.createElement('button');deleteCheckButton.type='button';deleteCheckButton.className='btn-light';deleteCheckButton.style.marginTop='6px';deleteCheckButton.textContent='Periksa kesiapan hapus akun';
   deleteCheckButton.addEventListener('click',async event=>{
