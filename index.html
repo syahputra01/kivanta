@@ -3326,7 +3326,7 @@ function renderAdminMembers(){
  if(oldList)oldList.remove();
  const list=document.createElement('div');list.dataset.adminMemberList='true';list.style.display='grid';list.style.gap='8px';list.style.marginTop='10px';
  visible.forEach(member=>{
-  const card=document.createElement('button');card.type='button';card.className='card tiny';card.style.display='flex';card.style.alignItems='center';card.style.gap='10px';card.style.width='100%';card.style.textAlign='left';card.style.color='inherit';card.style.cursor='pointer';
+  const card=document.createElement('div');card.className='card tiny';card.setAttribute('role','button');card.tabIndex=0;card.style.display='flex';card.style.alignItems='center';card.style.gap='10px';card.style.width='100%';card.style.textAlign='left';card.style.color='inherit';card.style.cursor='pointer';
   if(member.avatar_url){const avatar=document.createElement('img');avatar.src=member.avatar_url;avatar.alt='';avatar.loading='lazy';avatar.referrerPolicy='no-referrer';avatar.style.width='42px';avatar.style.height='42px';avatar.style.borderRadius='50%';avatar.style.objectFit='cover';card.appendChild(avatar);}
   const info=document.createElement('div');info.style.minWidth='0';info.style.flex='1';
   const name=document.createElement('b');name.textContent=member.full_name||member.username||'Anggota KIVANTA';
@@ -3342,7 +3342,7 @@ function renderAdminMembers(){
   detail.append(account,updated,activityBox,hint);
   const arrow=document.createElement('span');arrow.textContent='Lihat detail ▾';arrow.style.marginLeft='auto';arrow.style.whiteSpace='nowrap';
   info.append(name,username,joined);card.appendChild(info);card.appendChild(arrow);card.appendChild(detail);
-  card.addEventListener('click',()=>{detail.hidden=!detail.hidden;arrow.textContent=detail.hidden?'Lihat detail ▾':'Tutup detail ▴';});
+  const toggleDetail=()=>{detail.hidden=!detail.hidden;arrow.textContent=detail.hidden?'Lihat detail ▾':'Tutup detail ▴';};card.addEventListener('click',toggleDetail);card.addEventListener('keydown',event=>{if(event.target===card&&(event.key==='Enter'||event.key===' ')){event.preventDefault();toggleDetail();}});
   list.appendChild(card);
  });
  box.appendChild(list);
