@@ -3379,6 +3379,29 @@ function renderAdminMembers(){
   const activityButton=document.createElement('button');activityButton.type='button';activityButton.className='btn-light';activityButton.textContent='Lihat aktivitas anggota';activityButton.addEventListener('click',event=>{event.stopPropagation();loadAdminMemberActivity(member.user_id,activityBox);});
   activityBox.appendChild(activityButton);
   const postsButton=document.createElement('button');postsButton.type='button';postsButton.className='btn-light';postsButton.style.marginTop='6px';postsButton.textContent='Lihat & kelola postingan anggota';postsButton.addEventListener('click',event=>{event.stopPropagation();let postsBox=activityBox.querySelector('[data-admin-member-posts]');if(!postsBox){postsBox=document.createElement('div');postsBox.dataset.adminMemberPosts='true';postsBox.style.marginTop='8px';activityBox.appendChild(postsBox);}loadAdminMemberPosts(member.user_id,postsBox);});activityBox.appendChild(postsButton);
+  const deleteCheckButton=document.createElement('button');deleteCheckButton.type='button';deleteCheckButton.className='btn-light';deleteCheckButton.style.marginTop='6px';deleteCheckButton.textContent='Periksa kesiapan hapus akun';
+  deleteCheckButton.addEventListener('click',async event=>{
+   event.stopPropagation();
+   let resultBox=activityBox.querySelector('[data-admin-delete-check]');
+   if(!resultBox){resultBox=document.createElement('div');resultBox.dataset.adminDeleteCheck='true';resultBox.className='tiny card';resultBox.style.marginTop='8px';resultBox.style.padding='10px';activityBox.appendChild(resultBox);}
+   deleteCheckButton.disabled=true;deleteCheckButton.textContent='Memeriksa data terkait...';resultBox.textContent='Memeriksa hubungan transaksi dan data anggota. Tidak ada data yang dihapus.';
+   try{
+    const {data:check,error}=await kivantaSupabase.functions.invoke('kivanta-admin-member-delete-check',{body:{user_id:member.user_id}});
+    if(error)throw error;
+    if(!check?.ok)throw new Error(check?.error||'Pemeriksaan belum berhasil.');
+    resultBox.replaceChildren();
+    const heading=document.createElement('b');heading.textContent=check.eligible_for_review?'Tidak ditemukan penghalang pada pemeriksaan awal':'Akun masih memiliki data terkait';resultBox.appendChild(heading);
+    const name=document.createElement('div');name.textContent='Anggota: '+(check.display_name||'Anggota KIVANTA');resultBox.appendChild(name);
+    const list=document.createElement('ul');list.style.paddingLeft='18px';list.style.margin='6px 0';
+    (Array.isArray(check.checks)?check.checks:[]).forEach(item=>{const li=document.createElement('li');li.textContent=item.label+': '+Number(item.count||0);list.appendChild(li);});
+    resultBox.appendChild(list);
+    const note=document.createElement('p');note.textContent=check.note||'Pemeriksaan ini hanya membaca data.';resultBox.appendChild(note);
+    if(check.eligible_for_review){const wait=document.createElement('p');wait.textContent='Hasil ini belum mengizinkan penghapusan. Proses hapus akun masih dinonaktifkan sampai seluruh hubungan data dan file diverifikasi.';resultBox.appendChild(wait);}
+    else{const warning=document.createElement('p');warning.textContent='Selesaikan atau tinjau data terkait terlebih dahulu. Akun belum dihapus.';resultBox.appendChild(warning);}
+   }catch(e){resultBox.textContent='Pemeriksaan gagal: '+(e.message||e);}
+   finally{deleteCheckButton.disabled=false;deleteCheckButton.textContent='Periksa kesiapan hapus akun';}
+  });
+  activityBox.appendChild(deleteCheckButton);
 
   const hint=document.createElement('div');hint.textContent='Ketuk kartu untuk menutup detail';
   detail.append(account,updated,activityBox,hint);
