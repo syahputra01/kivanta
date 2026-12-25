@@ -2254,7 +2254,9 @@ async function submitServicePartnerApplication(event,kind){
   const auth=await kvAuthUser();if(!auth)throw new Error('Silakan masuk ke akun KIVANTA terlebih dahulu.');
   const name=document.getElementById(prefix+'AppName').value.trim(),phone=document.getElementById(prefix+'AppPhone').value.trim(),area=document.getElementById(prefix+'AppArea').value.trim();
   const selected=[...form.querySelectorAll('input[name="'+prefix+'AppType"]:checked')].map(x=>x.value);
-  const emailBox=document.getElementById(prefix+'AppEmail');if(emailBox)emailBox.value=auth.email||'';\n  if(!auth.email)throw new Error('Akun KIVANTA ini belum memiliki email. Gunakan akun dengan email yang sama saat mendaftar mitra.');\n  if(!selected.length)throw new Error('Pilih minimal satu jenis layanan.');
+  const emailBox=document.getElementById(prefix+'AppEmail');if(emailBox)emailBox.value=auth.email||'';
+  if(!auth.email)throw new Error('Akun KIVANTA ini belum memiliki email. Gunakan akun dengan email yang sama saat mendaftar mitra.');
+  if(!selected.length)throw new Error('Pilih minimal satu jenis layanan.');
   const ktp=document.getElementById(prefix+'AppKTP').files[0],sim=document.getElementById(prefix+'AppSIM').files[0],vehicleDoc=document.getElementById(prefix+'AppVehicleDoc').files[0];
   if(!ktp)throw new Error('Dokumen KTP wajib diunggah.');
   const vehicle=document.getElementById(prefix+'AppVehicle').value;
@@ -2289,6 +2291,18 @@ async function submitServicePartnerApplication(event,kind){
   if(uploaded.length){try{await kivantaSupabase.storage.from('kivanta-service-private').remove(uploaded);}catch(cleanupError){console.warn('Pembersihan dokumen gagal:',cleanupError);}}
   setStatus('Pendaftaran belum berhasil: '+(error.message||'Periksa data dan coba lagi.'));
  }finally{if(button){button.disabled=false;button.textContent='Kirim pendaftaran';}}
+}
+
+async function populateServicePartnerEmailFields(){
+ try{
+  const auth=await kvAuthUser();
+  const email=auth?.email||'';
+  ['deliveryAppEmail','transportAppEmail'].forEach(id=>{const input=document.getElementById(id);if(input)input.value=email;});
+ }catch(_){}
+}
+populateServicePartnerEmailFields();
+if(kivantaSupabase?.auth?.onAuthStateChange){
+ kivantaSupabase.auth.onAuthStateChange(()=>populateServicePartnerEmailFields());
 }
 
 let marketplaceCategory='Semua Produk';
