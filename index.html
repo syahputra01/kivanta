@@ -1755,6 +1755,31 @@ async function loadVerifiedServicePartners(kind){
   data.forEach(p=>{const card=document.createElement('div');card.className='card';card.style.margin='8px 0';const h=document.createElement('b');h.textContent=p.display_name+' ✓';const d=document.createElement('div');d.className='tiny';d.textContent='Wilayah: '+p.service_area+' | Tarif standar: '+(p.standard_tariff==null?'Tanyakan penawaran':'Rp '+Number(p.standard_tariff).toLocaleString('id-ID'))+' '+(p.tariff_description||'')+' | Kendaraan: '+(p.vehicle_type||'-')+' | Kapasitas: '+(p.vehicle_capacity||'-');card.append(h,d);box.appendChild(card);});
  }catch(e){box.textContent='Daftar mitra belum dapat dimuat: '+e.message;}
 }
+async function openServiceOrderChat(orderId,card){
+ let panel=card.querySelector('[data-service-chat="'+orderId+'"]');
+ if(panel){panel.hidden=!panel.hidden;if(!panel.hidden)await refreshServiceOrderChat(orderId,panel);return;}
+ panel=document.createElement('div');panel.className='card';panel.style.marginTop='10px';panel.dataset.serviceChat=orderId;
+ const title=document.createElement('b');title.textContent='Percakapan pesanan';
+ const messages=document.createElement('div');messages.className='tiny';messages.style.maxHeight='220px';messages.style.overflowY='auto';messages.style.margin='8px 0';
+ const input=document.createElement('textarea');input.maxLength=1000;input.rows=2;input.placeholder='Tulis pesan untuk pihak pesanan ini...';input.className='input';
+ const actions=document.createElement('div');actions.style.display='flex';actions.style.gap='8px';actions.style.flexWrap='wrap';
+ const send=document.createElement('button');send.type='button';send.className='btn';send.textContent='Kirim pesan';
+ const refresh=document.createElement('button');refresh.type='button';refresh.className='btn-light';refresh.textContent='Muat ulang';
+ send.onclick=async()=>{try{const auth=await kvAuthUser();if(!auth)throw new Error('Masuk terlebih dahulu.');const message=input.value.trim();if(!message)throw new Error('Tulis pesan terlebih dahulu.');send.disabled=true;const {error}=await kivantaSupabase.from('kivanta_service_order_messages').insert({order_id:orderId,sender_id:auth.id,message_text:message});if(error)throw error;input.value='';await refreshServiceOrderChat(orderId,panel);}catch(e){toast('Pesan belum terkirim: '+e.message);}finally{send.disabled=false;}};
+ refresh.onclick=()=>refreshServiceOrderChat(orderId,panel);
+ actions.append(send,refresh);panel.append(title,messages,input,actions);card.appendChild(panel);
+ await refreshServiceOrderChat(orderId,panel);
+}
+async function refreshServiceOrderChat(orderId,panel){
+ const messages=panel.querySelector('.tiny');messages.textContent='Memuat percakapan...';
+ try{
+  const {data,error}=await kivantaSupabase.from('kivanta_service_order_messages').select('sender_id,message_text,created_at').eq('order_id',orderId).order('created_at',{ascending:true}).limit(100);
+  if(error)throw error;const auth=await kvAuthUser();messages.innerHTML='';
+  if(!data?.length){messages.textContent='Belum ada pesan. Mulai percakapan dengan sopan.';return;}
+  data.forEach(m=>{const line=document.createElement('div');line.style.padding='6px 0';const who=document.createElement('b');who.textContent=m.sender_id===auth?.id?'Anda: ':'Pihak lain: ';const body=document.createElement('span');body.textContent=m.message_text;const time=document.createElement('div');time.className='tiny';time.textContent=new Date(m.created_at).toLocaleString('id-ID');line.append(who,body,time);messages.appendChild(line);});
+  messages.scrollTop=messages.scrollHeight;
+ }catch(e){messages.textContent='Percakapan belum dapat dimuat: '+e.message;}
+}
 async function loadMyServiceOrders(kind){
  const prefix=kind==='delivery'?'delivery':'transport',box=document.getElementById(prefix+'MyServiceOrders');if(!box)return;
  box.textContent='Memuat pesanan...';
@@ -1825,7 +1850,7 @@ async function loadMyServiceAssignments(){
   const auth=await kvAuthUser();if(!auth)throw new Error('Masuk terlebih dahulu.');
   const {data,error}=await kivantaSupabase.from('kivanta_service_order_assignments').select('id,order_id,status,agreed_price,kivanta_service_orders(order_code,service_type,pickup_area,destination_area)').eq('partner_id',auth.id).in('status',['accepted','invited','completed']).order('created_at',{ascending:false}).limit(50);
   if(error)throw error;if(!data?.length){box.textContent='Belum ada penugasan aktif.';return;}box.innerHTML='';
-  data.forEach(a=>{const card=document.createElement('div');card.className='card';const h=document.createElement('b');h.textContent=(a.kivanta_service_orders?.order_code||'Pesanan')+' — '+(a.kivanta_service_orders?.service_type||'');const d=document.createElement('div');d.className='tiny';d.textContent='Status: '+a.status+' | '+(a.kivanta_service_orders?.pickup_area||'')+' → '+(a.kivanta_service_orders?.destination_area||'')+' | Harga: '+(a.agreed_price==null?'Belum ada':'Rp '+Number(a.agreed_price).toLocaleString('id-ID'));card.append(h,d);
+  data.forEach(a=>{const card=document.createElement('div');card.className='card';const h=document.createElement('b');h.textContent=(a.kivanta_service_orders?.order_code||'Pesanan')+' — '+(a.kivanta_service_orders?.service_type||'');const d=document.createElement('div');d.className='tiny';d.textContent='Status: '+a.status+' | '+(a.kivanta_service_orders?.pickup_area||'')+' → '+(a.kivanta_service_orders?.destination_area||'')+' | Harga: '+(a.agreed_price==null?'Belum ada':'Rp '+Number(a.agreed_price).toLocaleString('id-ID'));card.append(h,d);const chat=document.createElement('button');chat.type='button';chat.className='btn-light';chat.textContent='Buka percakapan';chat.onclick=()=>openServiceOrderChat(a.order_id,card);card.appendChild(chat);
    if(a.status==='completed'){const reviewWrap=document.createElement('div');reviewWrap.className='card';const rating=document.createElement('select');rating.className='input';rating.innerHTML='<option value="">Nilai pemesan 1–5</option><option value="5">5 - Sangat baik</option><option value="4">4 - Baik</option><option value="3">3 - Cukup</option><option value="2">2 - Kurang</option><option value="1">1 - Buruk</option>';const comment=document.createElement('input');comment.className='input';comment.maxLength=1000;comment.placeholder='Ulasan untuk pemesan (opsional)';const send=document.createElement('button');send.type='button';send.className='btn-light';send.textContent='Kirim ulasan pemesan';send.onclick=async()=>{try{if(!rating.value)throw new Error('Pilih nilai terlebih dahulu.');const {data:order,error:oe}=await kivantaSupabase.from('kivanta_service_orders').select('customer_id').eq('id',a.order_id).maybeSingle();if(oe)throw oe;if(!order)throw new Error('Pesanan tidak ditemukan.');const {error}=await kivantaSupabase.rpc('kivanta_submit_service_review',{p_order_id:a.order_id,p_reviewee_id:order.customer_id,p_rating:Number(rating.value),p_review_text:comment.value.trim()||null});if(error)throw error;toast('Ulasan pemesan berhasil dikirim.');send.disabled=true;}catch(e){toast('Ulasan belum terkirim: '+e.message);}};reviewWrap.append(rating,comment,send);card.appendChild(reviewWrap);}   if(a.status==='completed'){const pay=document.createElement('button');pay.type='button';pay.className='btn-light';pay.textContent='Konfirmasi pembayaran diterima';pay.onclick=async()=>{try{const {error}=await kivantaSupabase.rpc('kivanta_partner_confirm_service_payment',{p_order_id:a.order_id});if(error)throw error;toast('Pembayaran diterima telah dicatat.');loadMyServiceAssignments();}catch(e){toast('Belum dapat mencatat pembayaran: '+e.message);}};card.appendChild(pay);}if(a.status==='accepted'){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Tandai layanan selesai';b.onclick=async()=>{try{const {error}=await kivantaSupabase.rpc('kivanta_partner_mark_service_completed',{p_order_id:a.order_id});if(error)throw error;toast('Menunggu konfirmasi pemesan.');loadMyServiceAssignments();}catch(e){toast('Tidak dapat menyelesaikan: '+e.message);}};card.appendChild(b);}box.appendChild(card);});
  }catch(e){box.textContent='Penugasan belum dapat dimuat: '+e.message;}
 }
@@ -1857,6 +1882,7 @@ async function loadMyServiceOrders(kind){
    const h=document.createElement('b');h.textContent=o.order_code+' — '+o.service_type;
    const d=document.createElement('div');d.className='tiny';d.textContent='Status: '+o.status+' | '+o.pickup_area+' → '+(o.destination_area||'Tujuan belum diisi')+' | Harga: '+(o.total_price==null?'Belum disepakati':'Rp '+Number(o.total_price).toLocaleString('id-ID'));
    card.append(h,d);
+   const chat=document.createElement('button');chat.type='button';chat.className='btn-light';chat.textContent='Buka percakapan';chat.onclick=()=>openServiceOrderChat(o.id,card);card.appendChild(chat);
    const {data:offers,error:offerError}=await kivantaSupabase.from('kivanta_service_price_offers').select('id,offered_price,note,status,partner_id').eq('order_id',o.id).order('created_at',{ascending:false});
    if(offerError)throw offerError;
    (offers||[]).forEach(of=>{
