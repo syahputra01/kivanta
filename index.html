@@ -3301,7 +3301,11 @@ function renderAdminMembers(){
   const detail=document.createElement('div');detail.className='tiny';detail.hidden=true;detail.style.marginTop='8px';detail.style.paddingTop='8px';detail.style.borderTop='1px solid var(--line,#e5e7eb)';
   const account=document.createElement('div');account.textContent='ID akun: '+(member.user_id||'Tidak tersedia');
   const updated=document.createElement('div');updated.textContent='Profil terakhir diperbarui: '+(member.profile_updated_at?new Date(member.profile_updated_at).toLocaleString('id-ID'):'Belum ada perubahan tercatat');
-  const hint=document.createElement('div');hint.textContent='Ketuk untuk menutup detail';detail.append(account,updated,hint);
+  const activityBox=document.createElement('div');activityBox.className='tiny';activityBox.style.marginTop='10px';
+  const activityButton=document.createElement('button');activityButton.type='button';activityButton.className='btn-light';activityButton.textContent='Lihat aktivitas anggota';activityButton.addEventListener('click',event=>{event.stopPropagation();loadAdminMemberActivity(member.user_id,activityBox);});
+  activityBox.appendChild(activityButton);
+  const hint=document.createElement('div');hint.textContent='Ketuk kartu untuk menutup detail';
+  detail.append(account,updated,activityBox,hint);
   const arrow=document.createElement('span');arrow.textContent='Lihat detail ▾';arrow.style.marginLeft='auto';arrow.style.whiteSpace='nowrap';
   info.append(name,username,joined);card.appendChild(info);card.appendChild(arrow);card.appendChild(detail);
   card.addEventListener('click',()=>{detail.hidden=!detail.hidden;arrow.textContent=detail.hidden?'Lihat detail ▾':'Tutup detail ▴';});
