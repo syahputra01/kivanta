@@ -3312,10 +3312,9 @@ async function loadAdminMemberPosts(userId,container){
      const {data:deleted,error:deleteError}=await kivantaSupabase.rpc('kivanta_admin_delete_member_post',{p_user_id:userId,p_post_type:row.post_type,p_post_id:row.post_id});
      if(deleteError)throw deleteError;
      let cleanupWarning='';
-     if(deleted?.media_path){
-      const bucket=deleted.media_type==='video'?'post-videos':'post-images';
-      const {error:storageError}=await kivantaSupabase.storage.from(bucket).remove([deleted.media_path]);
-      if(storageError)cleanupWarning=' Data postingan terhapus, tetapi file media belum berhasil dibersihkan: '+storageError.message;
+     for(const media of (Array.isArray(deleted?.media_files)?deleted.media_files:[])){
+      const {error:storageError}=await kivantaSupabase.storage.from(media.bucket).remove([media.path]);
+      if(storageError)cleanupWarning+=' Sebagian file media belum berhasil dibersihkan: '+storageError.message;
      }
      card.remove();
      if(!container.querySelector('.card')){const empty=document.createElement('p');empty.className='tiny';empty.textContent='Semua postingan anggota ini sudah dihapus.';container.appendChild(empty);}
