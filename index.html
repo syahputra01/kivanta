@@ -523,6 +523,8 @@ try{
  if(!history.state||!history.state.kivantaPage)history.replaceState({kivantaPage:currentPage},'',location.href);
  window.addEventListener('popstate',event=>{
   const state=event.state||{};
+  const eventModal=document.getElementById('kivantaEventDetailModal');
+  if(eventModal&&eventModal.style.display!=='none'&&history.state?.kivantaEventDetail!==true){eventModal.style.display='none';document.body.style.overflow='';return;}
   const communityOverlay=document.getElementById('communityDetailOverlay');
   if(communityOverlay&&communityOverlay.style.display==='block'){communityOverlay.style.display='none';document.body.style.overflow='';const page=currentPage;if(page&&document.getElementById(page)){try{history.pushState({kivantaPage:page},'',location.pathname+location.search+'#kvpage='+encodeURIComponent(page));}catch(_){} }return;}
   const page=state.kivantaPage;
@@ -658,12 +660,15 @@ function openKivantaEventDetail(id){
  const endText=end&&!Number.isNaN(end.getTime())?end.toLocaleString('id-ID',{dateStyle:'full',timeStyle:'short'}):'';
  modal.innerHTML='<div class="card" style="width:min(100%,560px);max-height:88vh;overflow:auto;padding:20px"><div class="title-row"><h2 style="margin:0">Detail Acara</h2><button type="button" class="btn-light" data-close-event-detail>✕ Tutup</button></div><h3 style="margin:18px 0 8px">'+escapeHTML(ev.title)+'</h3><div class="tiny">🗓️ '+escapeHTML(dateText)+(endText?' – '+escapeHTML(endText):'')+'</div><div class="tiny" style="margin-top:8px">📍 '+escapeHTML(ev.location||'Lokasi belum ditentukan')+'</div><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:18px;line-height:1.6">'+escapeHTML(ev.description||'Belum ada deskripsi acara.')+'</div><button type="button" class="btn" style="width:100%;margin-top:20px" data-open-events-page>Buka halaman Acara & Kegiatan</button></div>';
  modal.style.display='flex';document.body.style.overflow='hidden';
+ // Simpan tampilan detail sebagai lapisan riwayat agar tombol Kembali HP
+ // menutup kotak ini terlebih dahulu, bukan meninggalkan halaman Acara.
+ if(!history.state?.kivantaEventDetail){try{history.pushState({...history.state,kivantaPage:currentPage,kivantaEventDetail:true},'',location.pathname+location.search+'#kvpage='+encodeURIComponent(currentPage)+'&event='+encodeURIComponent(id));}catch(_){}}
 }
 document.addEventListener('click',function(event){
  const detailButton=event.target.closest('[data-view-feed-event]');
  if(detailButton){event.preventDefault();openKivantaEventDetail(detailButton.dataset.viewFeedEvent);return;}
- if(event.target.closest('[data-close-event-detail]')){const modal=document.getElementById('kivantaEventDetailModal');if(modal)modal.style.display='none';document.body.style.overflow='';return;}
- if(event.target.closest('[data-open-events-page]')){const modal=document.getElementById('kivantaEventDetailModal');if(modal)modal.style.display='none';document.body.style.overflow='';go('events');}
+ if(event.target.closest('[data-close-event-detail]')){const modal=document.getElementById('kivantaEventDetailModal');if(history.state?.kivantaEventDetail){history.back();}else{if(modal)modal.style.display='none';document.body.style.overflow='';}return;}
+ if(event.target.closest('[data-open-events-page]')){const modal=document.getElementById('kivantaEventDetailModal');if(modal)modal.style.display='none';document.body.style.overflow='';if(history.state?.kivantaEventDetail){try{history.replaceState({...history.state,kivantaEventDetail:false},'',location.pathname+location.search+'#kvpage='+encodeURIComponent(currentPage));}catch(_){}}go('events');}
 });
 function formatPostTime(value){try{return new Date(value).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'});}catch(_){return 'Baru saja';}}
 async function loadCloudPostsInternal(){
