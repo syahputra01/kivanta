@@ -3284,6 +3284,40 @@ let adminMemberOffset=0;
 let adminMemberTotal=0;
 let adminMemberLoading=false;
 
+async function loadAdminMemberActivity(userId,container){
+ if(!container||!userId)return;
+ container.replaceChildren();
+ const status=document.createElement('p');status.className='tiny';status.textContent='Memuat aktivitas anggota...';container.appendChild(status);
+ try{
+  const {data,error}=await kivantaSupabase.rpc('kivanta_get_admin_member_activity',{p_user_id:userId});
+  if(error)throw error;
+  if(!data)throw new Error('Data aktivitas tidak tersedia.');
+  container.replaceChildren();
+  const groups=[
+   ['Marketplace',[['Pesanan sebagai pembeli',data.marketplace_bought],['Pesanan sebagai penjual',data.marketplace_sold],['Produk dibuat',data.products]]],
+   ['Layanan & Transportasi',[['Pesanan sebagai pelanggan',data.service_orders_as_customer],['Pendaftaran mitra',data.service_applications],['Laporan yang dikirim',data.service_complaints]]],
+   ['Beranda & Komunitas',[['Postingan Beranda',data.home_posts],['Komentar Beranda',data.home_comments],['Suka Beranda',data.home_likes],['Keanggotaan komunitas',data.community_memberships],['Postingan komunitas',data.community_posts],['Komentar komunitas',data.community_comments]]],
+   ['Notifikasi',[['Notifikasi diterima',data.notifications]]]
+  ];
+  groups.forEach(([title,items])=>{
+   const section=document.createElement('section');section.style.marginTop='10px';
+   const heading=document.createElement('b');heading.textContent=title;section.appendChild(heading);
+   const list=document.createElement('div');list.style.display='grid';list.style.gridTemplateColumns='repeat(auto-fit,minmax(145px,1fr))';list.style.gap='6px';list.style.marginTop='6px';
+   items.forEach(([label,value])=>{const item=document.createElement('div');item.className='card tiny';const name=document.createElement('div');name.textContent=label;const count=document.createElement('b');count.textContent=Number(value||0).toLocaleString('id-ID');item.append(name,count);list.appendChild(item);});
+   section.appendChild(list);container.appendChild(section);
+  });
+  const recentTitle=document.createElement('b');recentTitle.textContent='Aktivitas Marketplace terbaru';recentTitle.style.display='block';recentTitle.style.marginTop='12px';container.appendChild(recentTitle);
+  const market=Array.isArray(data.marketplace_recent)?data.marketplace_recent:[];
+  if(!market.length){const empty=document.createElement('p');empty.className='tiny';empty.textContent='Belum ada pesanan Marketplace.';container.appendChild(empty);}
+  market.forEach(row=>{const item=document.createElement('div');item.className='card tiny';const title=document.createElement('b');title.textContent=(row.order_code||'Pesanan')+' • '+(row.role||'');const detail=document.createElement('div');detail.textContent=(row.product_title||'Produk')+' | '+(row.order_status||'Status tidak tersedia')+' | Pembayaran: '+(row.payment_status||'belum tercatat');const when=document.createElement('div');when.textContent=row.created_at?new Date(row.created_at).toLocaleString('id-ID'):'Waktu tidak tersedia';item.append(title,detail,when);container.appendChild(item);});
+  const serviceTitle=document.createElement('b');serviceTitle.textContent='Pesanan Layanan terbaru';serviceTitle.style.display='block';serviceTitle.style.marginTop='12px';container.appendChild(serviceTitle);
+  const services=Array.isArray(data.service_recent)?data.service_recent:[];
+  if(!services.length){const empty=document.createElement('p');empty.className='tiny';empty.textContent='Belum ada pesanan Layanan/Transportasi.';container.appendChild(empty);}
+  services.forEach(row=>{const item=document.createElement('div');item.className='card tiny';const title=document.createElement('b');title.textContent=row.order_code||'Pesanan layanan';const detail=document.createElement('div');detail.textContent=(row.service_type||'Jenis layanan')+' | '+(row.status||'Status tidak tersedia');const when=document.createElement('div');when.textContent=row.created_at?new Date(row.created_at).toLocaleString('id-ID'):'Waktu tidak tersedia';item.append(title,detail,when);container.appendChild(item);});
+  const note=document.createElement('p');note.className='tiny';note.textContent='Admin Utama hanya melihat ringkasan dan status aktivitas. Isi pesan pribadi, nomor kontak, alamat, bukti pembayaran, dan dokumen tidak ditampilkan.';container.appendChild(note);
+ }catch(e){container.replaceChildren();const error=document.createElement('p');error.className='tiny';error.textContent='Tidak dapat memuat aktivitas anggota: '+(e.message||e);container.appendChild(error);}
+}
+
 function renderAdminMembers(){
  const box=document.getElementById('adminMembers');if(!box)return;
  const query=(document.getElementById('adminMemberSearch')?.value||'').trim().toLocaleLowerCase('id-ID');
