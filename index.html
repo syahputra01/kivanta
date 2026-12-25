@@ -3381,26 +3381,7 @@ function renderAdminMembers(){
   const activityButton=document.createElement('button');activityButton.type='button';activityButton.className='btn-light';activityButton.textContent='Lihat aktivitas anggota';activityButton.addEventListener('click',event=>{event.stopPropagation();loadAdminMemberActivity(member.user_id,activityBox);});
   activityBox.appendChild(activityButton);
   const postsButton=document.createElement('button');postsButton.type='button';postsButton.className='btn-light';postsButton.style.marginTop='6px';postsButton.textContent='Lihat & kelola postingan anggota';postsButton.addEventListener('click',event=>{event.stopPropagation();let postsBox=activityBox.querySelector('[data-admin-member-posts]');if(!postsBox){postsBox=document.createElement('div');postsBox.dataset.adminMemberPosts='true';postsBox.style.marginTop='8px';activityBox.appendChild(postsBox);}loadAdminMemberPosts(member.user_id,postsBox);});activityBox.appendChild(postsButton);
-  const deleteMemberButton=document.createElement('button');deleteMemberButton.type='button';deleteMemberButton.className='btn-light';deleteMemberButton.style.marginTop='10px';deleteMemberButton.style.border='1px solid #b91c1c';deleteMemberButton.style.color='#b91c1c';deleteMemberButton.textContent='Hapus akun anggota secara permanen';
-  deleteMemberButton.addEventListener('click',async event=>{
-   event.stopPropagation();
-   const memberLabel=member.full_name||member.username||'anggota ini';
-   if(!confirm('PERINGATAN: Hapus akun '+memberLabel+' secara permanen? Postingan, komentar, pesan milik anggota, profil, dan file pribadinya akan dihapus. Catatan transaksi yang diperlukan akan dipertahankan tanpa identitas pribadi. Tindakan ini tidak dapat dibatalkan.'))return;
-   const second=prompt('Untuk memastikan, ketik HAPUS PERMANEN');
-   if(second!=='HAPUS PERMANEN'){toast('Penghapusan dibatalkan.');return;}
-   deleteMemberButton.disabled=true;deleteMemberButton.textContent='Menghapus akun dan data...';
-   try{
-    const {data:result,error}=await kivantaSupabase.functions.invoke('kivanta-admin-delete-member',{body:{user_id:member.user_id}});
-    if(error)throw error;
-    if(!result?.ok)throw new Error(result?.error||'Server belum mengonfirmasi penghapusan.');
-    toast('Akun '+(result.display_name||memberLabel)+' berhasil dihapus permanen.');
-    await loadAdminMembers(false);
-   }catch(e){
-    deleteMemberButton.disabled=false;deleteMemberButton.textContent='Hapus akun anggota secara permanen';
-    toast('Penghapusan belum tuntas: '+(e.message||e));
-   }
-  });
-  activityBox.appendChild(deleteMemberButton);
+
   const hint=document.createElement('div');hint.textContent='Ketuk kartu untuk menutup detail';
   detail.append(account,updated,activityBox,hint);
   const arrow=document.createElement('span');arrow.textContent='Lihat detail ▾';arrow.style.marginLeft='auto';arrow.style.whiteSpace='nowrap';
