@@ -634,7 +634,7 @@ async function loadHomeFeedEvents(){
  }catch(error){console.warn('Acara di Beranda belum dapat dimuat:',error);}
 }
 function renderFeed(){
- const eventCards=(Array.isArray(kvCloudEvents)?kvCloudEvents:[]).filter(ev=>ev.status==='published'&&new Date(ev.starts_at)>=new Date()).map(ev=>`<article class="card section" data-feed-event="${ev.id}"><div class="post-head"><div class="avatar">📅</div><div class="grow"><b>KIVANTA · Acara & Kegiatan</b><div class="tiny">${formatPostTime(ev.created_at||ev.starts_at)} · Acara publik</div></div></div><div class="post-body"><div style="font-weight:700;font-size:18px;margin-bottom:8px">${escapeHTML(ev.title)}</div><div class="tiny">🗓️ ${kvDateLabel(ev.starts_at)}　📍 ${escapeHTML(ev.location||'Lokasi belum ditentukan')}</div><p>${escapeHTML(ev.description||'')}</p></div><div class="post-actions"><button type="button" data-page="events">Lihat detail & daftar acara</button></div></article>`).join('');
+ const eventCards=(Array.isArray(kvCloudEvents)?kvCloudEvents:[]).filter(ev=>ev.status==='published'&&new Date(ev.starts_at)>=new Date()).map(ev=>`<article class="card section" data-feed-event="${ev.id}"><div class="post-head"><div class="avatar">📅</div><div class="grow"><b>KIVANTA · Acara & Kegiatan</b><div class="tiny">${formatPostTime(ev.created_at||ev.starts_at)} · Acara publik</div></div></div><div class="post-body"><div style="font-weight:700;font-size:18px;margin-bottom:8px">${escapeHTML(ev.title)}</div><div class="tiny">🗓️ ${kvDateLabel(ev.starts_at)}　📍 ${escapeHTML(ev.location||'Lokasi belum ditentukan')}</div><p>${escapeHTML(ev.description||'')}</p></div><div class="post-actions"><button type="button" data-view-feed-event="${ev.id}">Lihat detail acara</button></div></article>`).join('');
  document.getElementById('feed').innerHTML=(eventCards||'')+(posts.length?posts.map(postCard).join(''):'<div class="mutedbox">Memuat postingan anggota KIVANTA...</div>');
  const videoArea=document.getElementById('videoContent');if(videoArea){const clips=posts.filter(p=>p.videoUrl);videoArea.innerHTML=clips.length?clips.map(p=>`<div class="section"><b>${escapeHTML(p.name||'Anggota KIVANTA')}</b><div class="tiny">${escapeHTML(p.time||'Baru saja')}</div><video controls playsinline preload="metadata" style="width:100%;max-height:420px;background:#101b3c;border-radius:14px;margin-top:8px"><source src="${escapeHTML(p.videoUrl)}" type="${kvPostVideoMime(p.videoName||p.videoPath||p.videoUrl)}">Browser Anda tidak mendukung pemutar video ini.</video><p>${escapeHTML(p.text||'')}</p></div>`).join(''):'<p class="mutedbox">Belum ada video yang tersedia.</p>'; }
  const owner=activeProfileName||user.name;
@@ -642,6 +642,23 @@ function renderFeed(){
  document.getElementById('myPosts').innerHTML=mine.length?mine.map(p=>postCard(p,posts.indexOf(p))).join(''):`<div class="profile-post-empty">${activeProfileTab==='photos'?'Belum ada foto pada profil ini.':activeProfileTab==='videos'?'Belum ada video pada profil ini.':activeProfileTab==='other'?'Belum ada postingan lainnya.':'Belum ada postingan dari '+escapeHTML(owner)+'.'}</div>`;
  bindPostVideos();
 }
+function openKivantaEventDetail(id){
+ const ev=(Array.isArray(kvCloudEvents)?kvCloudEvents:[]).find(item=>String(item.id)===String(id));
+ if(!ev){toast('Detail acara belum tersedia. Muat ulang Beranda lalu coba lagi.');return;}
+ let modal=document.getElementById('kivantaEventDetailModal');
+ if(!modal){modal=document.createElement('div');modal.id='kivantaEventDetailModal';modal.style.cssText='position:fixed;inset:0;z-index:10080;background:rgba(15,23,42,.68);padding:16px;overflow:auto;display:flex;align-items:center;justify-content:center';document.body.appendChild(modal);}
+ const start=new Date(ev.starts_at),end=ev.ends_at?new Date(ev.ends_at):null;
+ const dateText=Number.isNaN(start.getTime())?'Waktu belum ditentukan':start.toLocaleString('id-ID',{dateStyle:'full',timeStyle:'short'});
+ const endText=end&&!Number.isNaN(end.getTime())?end.toLocaleString('id-ID',{dateStyle:'full',timeStyle:'short'}):'';
+ modal.innerHTML='<div class="card" style="width:min(100%,560px);max-height:88vh;overflow:auto;padding:20px"><div class="title-row"><h2 style="margin:0">Detail Acara</h2><button type="button" class="btn-light" data-close-event-detail>✕ Tutup</button></div><h3 style="margin:18px 0 8px">'+escapeHTML(ev.title)+'</h3><div class="tiny">🗓️ '+escapeHTML(dateText)+(endText?' – '+escapeHTML(endText):'')+'</div><div class="tiny" style="margin-top:8px">📍 '+escapeHTML(ev.location||'Lokasi belum ditentukan')+'</div><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:18px;line-height:1.6">'+escapeHTML(ev.description||'Belum ada deskripsi acara.')+'</div><button type="button" class="btn" style="width:100%;margin-top:20px" data-open-events-page>Buka halaman Acara & Kegiatan</button></div>';
+ modal.style.display='flex';document.body.style.overflow='hidden';
+}
+document.addEventListener('click',function(event){
+ const detailButton=event.target.closest('[data-view-feed-event]');
+ if(detailButton){event.preventDefault();openKivantaEventDetail(detailButton.dataset.viewFeedEvent);return;}
+ if(event.target.closest('[data-close-event-detail]')){const modal=document.getElementById('kivantaEventDetailModal');if(modal)modal.style.display='none';document.body.style.overflow='';return;}
+ if(event.target.closest('[data-open-events-page]')){const modal=document.getElementById('kivantaEventDetailModal');if(modal)modal.style.display='none';document.body.style.overflow='';go('events');}
+});
 function formatPostTime(value){try{return new Date(value).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'});}catch(_){return 'Baru saja';}}
 async function loadCloudPostsInternal(){
  if(!kivantaSupabase||!user.id)return;
