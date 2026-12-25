@@ -508,7 +508,13 @@ function showPage(id){if(!document.getElementById(id))return;if(id!=='messages'&
 function go(id){
  if(!document.getElementById(id))return;
  if(id===currentPage){closeMenu();return;}
- try{history.pushState({kivantaPage:id},'',location.pathname+location.search+'#kvpage='+encodeURIComponent(id));}catch(_){ }
+ try{
+  // Pastikan halaman yang sedang ditinggalkan tercatat pada entri saat ini.
+  // Ini membantu tombol Kembali Android/WebView kembali ke halaman sebelumnya,
+  // bukan jatuh ke Beranda ketika state lama kosong.
+  history.replaceState({...history.state,kivantaPage:currentPage},'',location.pathname+location.search+(location.hash||''));
+  history.pushState({kivantaPage:id},'',location.pathname+location.search+'#kvpage='+encodeURIComponent(id));
+ }catch(_){ }
  showPage(id);
 }
 // Halaman awal menjadi titik dasar riwayat. Popstate hanya menampilkan halaman,
