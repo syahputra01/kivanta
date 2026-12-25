@@ -3250,37 +3250,70 @@ async function loadAdminActivityLog(){
 }
 
 
-async function loadAdminMembers(){
+let adminMemberCache=[];
+let adminMemberOffset=0;
+let adminMemberTotal=0;
+let adminMemberLoading=false;
+
+function renderAdminMembers(){
  const box=document.getElementById('adminMembers');if(!box)return;
- box.textContent='Memuat daftar anggota KIVANTA...';
+ const query=(document.getElementById('adminMemberSearch')?.value||'').trim().toLocaleLowerCase('id-ID');
+ const visible=adminMemberCache.filter(member=>[member.full_name,member.username].some(value=>String(value||'').toLocaleLowerCase('id-ID').includes(query)));
+ const oldList=box.querySelector('[data-admin-member-list]');
+ if(oldList)oldList.remove();
+ const list=document.createElement('div');list.dataset.adminMemberList='true';list.style.display='grid';list.style.gap='8px';list.style.marginTop='10px';
+ visible.forEach(member=>{
+  const card=document.createElement('button');card.type='button';card.className='card tiny';card.style.display='flex';card.style.alignItems='center';card.style.gap='10px';card.style.width='100%';card.style.textAlign='left';card.style.color='inherit';card.style.cursor='pointer';
+  if(member.avatar_url){const avatar=document.createElement('img');avatar.src=member.avatar_url;avatar.alt='';avatar.loading='lazy';avatar.referrerPolicy='no-referrer';avatar.style.width='42px';avatar.style.height='42px';avatar.style.borderRadius='50%';avatar.style.objectFit='cover';card.appendChild(avatar);}
+  const info=document.createElement('div');info.style.minWidth='0';info.style.flex='1';
+  const name=document.createElement('b');name.textContent=member.full_name||member.username||'Anggota KIVANTA';
+  const username=document.createElement('div');username.textContent=member.username?'@'+member.username:'Nama pengguna belum diatur';
+  const joined=document.createElement('div');joined.textContent='Bergabung: '+(member.joined_at?new Date(member.joined_at).toLocaleDateString('id-ID'):'Tidak tersedia');
+  const detail=document.createElement('div');detail.className='tiny';detail.hidden=true;detail.style.marginTop='8px';detail.style.paddingTop='8px';detail.style.borderTop='1px solid var(--line,#e5e7eb)';
+  const account=document.createElement('div');account.textContent='ID akun: '+(member.user_id||'Tidak tersedia');
+  const updated=document.createElement('div');updated.textContent='Profil terakhir diperbarui: '+(member.profile_updated_at?new Date(member.profile_updated_at).toLocaleString('id-ID'):'Belum ada perubahan tercatat');
+  const hint=document.createElement('div');hint.textContent='Ketuk untuk menutup detail';detail.append(account,updated,hint);
+  const arrow=document.createElement('span');arrow.textContent='Lihat detail ▾';arrow.style.marginLeft='auto';arrow.style.whiteSpace='nowrap';
+  info.append(name,username,joined);card.appendChild(info);card.appendChild(arrow);card.appendChild(detail);
+  card.addEventListener('click',()=>{detail.hidden=!detail.hidden;arrow.textContent=detail.hidden?'Lihat detail ▾':'Tutup detail ▴';});
+  list.appendChild(card);
+ });
+ box.appendChild(list);
+ let resultNote=box.querySelector('[data-admin-member-result]');
+ if(!resultNote){resultNote=document.createElement('p');resultNote.dataset.adminMemberResult='true';resultNote.className='tiny';box.appendChild(resultNote);}
+ resultNote.textContent=query?'Hasil pencarian pada '+adminMemberCache.length+' anggota yang sudah dimuat: '+visible.length+'. Muat halaman berikutnya untuk mencari anggota yang lebih lama.':'Menampilkan '+adminMemberCache.length+' dari '+adminMemberTotal+' akun.';
+ let more=box.querySelector('[data-admin-member-more]');
+ if(more)more.remove();
+ if(adminMemberOffset<adminMemberTotal){
+  more=document.createElement('button');more.type='button';more.className='btn secondary';more.dataset.adminMemberMore='true';more.textContent='Muat 50 anggota berikutnya';more.addEventListener('click',()=>loadAdminMembers(true));box.appendChild(more);
+ }
+}
+
+async function loadAdminMembers(loadMore=false){
+ const box=document.getElementById('adminMembers');if(!box||adminMemberLoading)return;
+ adminMemberLoading=true;
+ if(!loadMore){adminMemberCache=[];adminMemberOffset=0;adminMemberTotal=0;box.replaceChildren();box.textContent='Memuat daftar anggota KIVANTA...';}
  try{
-  const {data,error}=await kivantaSupabase.rpc('kivanta_get_admin_members',{p_limit:50,p_offset:0});
+  const {data,error}=await kivantaSupabase.rpc('kivanta_get_admin_members',{p_limit:50,p_offset:loadMore?adminMemberOffset:0});
   if(error)throw error;
   const members=Array.isArray(data?.members)?data.members:[];
-  box.replaceChildren();
-  const heading=document.createElement('b');heading.textContent='Daftar anggota KIVANTA ('+Number(data?.total||0).toLocaleString('id-ID')+' akun)';box.appendChild(heading);
-  if(!members.length){const empty=document.createElement('p');empty.textContent='Belum ada anggota yang dapat ditampilkan.';box.appendChild(empty);return;}
-  const list=document.createElement('div');list.style.display='grid';list.style.gap='8px';list.style.marginTop='10px';
-  members.forEach(member=>{
-   const card=document.createElement('button');card.type='button';card.className='card tiny';card.style.display='flex';card.style.alignItems='center';card.style.gap='10px';card.style.width='100%';card.style.textAlign='left';card.style.color='inherit';card.style.cursor='pointer';
-   if(member.avatar_url){const avatar=document.createElement('img');avatar.src=member.avatar_url;avatar.alt='';avatar.loading='lazy';avatar.referrerPolicy='no-referrer';avatar.style.width='42px';avatar.style.height='42px';avatar.style.borderRadius='50%';avatar.style.objectFit='cover';card.appendChild(avatar);}
-   const info=document.createElement('div');info.style.minWidth='0';info.style.flex='1';
-   const name=document.createElement('b');name.textContent=member.full_name||member.username||'Anggota KIVANTA';
-   const username=document.createElement('div');username.textContent=member.username?'@'+member.username:'Nama pengguna belum diatur';
-   const joined=document.createElement('div');joined.textContent='Bergabung: '+(member.joined_at?new Date(member.joined_at).toLocaleDateString('id-ID'):'Tidak tersedia');
-   const detail=document.createElement('div');detail.className='tiny';detail.hidden=true;detail.style.marginTop='8px';detail.style.paddingTop='8px';detail.style.borderTop='1px solid var(--line,#e5e7eb)';
-   const account=document.createElement('div');account.textContent='ID akun: '+(member.user_id||'Tidak tersedia');
-   const updated=document.createElement('div');updated.textContent='Profil terakhir diperbarui: '+(member.profile_updated_at?new Date(member.profile_updated_at).toLocaleString('id-ID'):'Belum ada perubahan tercatat');
-   const hint=document.createElement('div');hint.textContent='Ketuk untuk menutup detail';detail.append(account,updated,hint);
-   const arrow=document.createElement('span');arrow.textContent='Lihat detail ▾';arrow.style.marginLeft='auto';arrow.style.whiteSpace='nowrap';
-   info.append(name,username,joined);card.appendChild(info);card.appendChild(arrow);card.appendChild(detail);
-   card.addEventListener('click',()=>{detail.hidden=!detail.hidden;arrow.textContent=detail.hidden?'Lihat detail ▾':'Tutup detail ▴';});
-   list.appendChild(card);
-  });
-  box.appendChild(list);
-  const note=document.createElement('p');note.className='tiny';note.textContent='Daftar menampilkan nama profil, nama pengguna, foto profil, dan tanggal bergabung. Email, nomor telepon, alamat, serta isi pesan tidak ditampilkan.';box.appendChild(note);
-  if(Number(data?.total||0)>members.length){const more=document.createElement('p');more.className='tiny';more.textContent='Daftar awal menampilkan 50 anggota terbaru. Total akun: '+Number(data.total).toLocaleString('id-ID')+'.';box.appendChild(more);}
+  if(!loadMore)box.replaceChildren();
+  adminMemberCache=loadMore?adminMemberCache.concat(members):members;
+  adminMemberOffset=Number(data?.offset||0)+members.length;
+  adminMemberTotal=Number(data?.total||0);
+  let heading=box.querySelector('[data-admin-member-heading]');
+  if(!heading){heading=document.createElement('b');heading.dataset.adminMemberHeading='true';box.appendChild(heading);}
+  heading.textContent='Daftar anggota KIVANTA ('+adminMemberTotal.toLocaleString('id-ID')+' akun)';
+  let search=box.querySelector('#adminMemberSearch');
+  if(!search){
+   search=document.createElement('input');search.id='adminMemberSearch';search.type='search';search.placeholder='Cari nama atau nama pengguna...';search.setAttribute('aria-label','Cari anggota KIVANTA');search.style.width='100%';search.style.marginTop='10px';search.addEventListener('input',renderAdminMembers);box.appendChild(search);
+  }
+  if(!adminMemberCache.length){const empty=document.createElement('p');empty.textContent='Belum ada anggota yang dapat ditampilkan.';box.appendChild(empty);return;}
+  renderAdminMembers();
+  let note=box.querySelector('[data-admin-member-privacy]');
+  if(!note){note=document.createElement('p');note.dataset.adminMemberPrivacy='true';note.className='tiny';note.textContent='Email, nomor telepon, alamat, serta isi pesan tidak ditampilkan.';box.appendChild(note);}
  }catch(e){box.textContent='Tidak dapat memuat daftar anggota: '+(e.message||e);}
+ finally{adminMemberLoading=false;}
 }
 
 </script></body></html>
