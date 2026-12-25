@@ -3290,6 +3290,43 @@ let adminMemberOffset=0;
 let adminMemberTotal=0;
 let adminMemberLoading=false;
 
+async function loadAdminMemberPosts(userId,container){
+ if(!container||!userId)return;
+ container.replaceChildren();
+ const status=document.createElement('p');status.className='tiny';status.textContent='Memuat postingan anggota...';container.appendChild(status);
+ try{
+  const {data,error}=await kivantaSupabase.rpc('kivanta_admin_list_member_posts',{p_user_id:userId});
+  if(error)throw error;
+  container.replaceChildren();
+  const rows=Array.isArray(data)?data:[];
+  if(!rows.length){const empty=document.createElement('p');empty.className='tiny';empty.textContent='Anggota ini belum memiliki postingan.';container.appendChild(empty);return;}
+  rows.forEach(row=>{
+   const card=document.createElement('div');card.className='card tiny';card.style.marginTop='8px';
+   const title=document.createElement('b');title.textContent=(row.post_type==='home'?'Postingan Beranda':'Postingan Komunitas')+' • '+(row.created_at?new Date(row.created_at).toLocaleString('id-ID'):'');
+   const body=document.createElement('p');body.textContent=row.content_preview||'(Postingan tanpa teks)';
+   const remove=document.createElement('button');remove.type='button';remove.className='btn-light';remove.textContent='Hapus postingan permanen';
+   remove.addEventListener('click',async()=>{
+    if(!confirm('Hapus postingan ini secara permanen beserta komentar, suka, dan lampiran terkait?'))return;
+    remove.disabled=true;remove.textContent='Menghapus...';
+    try{
+     const {data:deleted,error:deleteError}=await kivantaSupabase.rpc('kivanta_admin_delete_member_post',{p_user_id:userId,p_post_type:row.post_type,p_post_id:row.post_id});
+     if(deleteError)throw deleteError;
+     let cleanupWarning='';
+     if(deleted?.media_path){
+      const bucket=deleted.media_type==='video'?'post-videos':'post-images';
+      const {error:storageError}=await kivantaSupabase.storage.from(bucket).remove([deleted.media_path]);
+      if(storageError)cleanupWarning=' Data postingan terhapus, tetapi file media belum berhasil dibersihkan: '+storageError.message;
+     }
+     card.remove();
+     if(!container.querySelector('.card')){const empty=document.createElement('p');empty.className='tiny';empty.textContent='Semua postingan anggota ini sudah dihapus.';container.appendChild(empty);}
+     if(cleanupWarning)toast(cleanupWarning);else toast('Postingan berhasil dihapus permanen.');
+    }catch(e){remove.disabled=false;remove.textContent='Hapus postingan permanen';toast('Gagal menghapus postingan: '+(e.message||e));}
+   });
+   card.append(title,body,remove);container.appendChild(card);
+  });
+ }catch(e){container.replaceChildren();const error=document.createElement('p');error.className='tiny';error.textContent='Tidak dapat memuat postingan anggota: '+(e.message||e);container.appendChild(error);}
+}
+
 async function loadAdminMemberActivity(userId,container){
  if(!container||!userId)return;
  container.replaceChildren();
@@ -3344,6 +3381,7 @@ function renderAdminMembers(){
   const activityBox=document.createElement('div');activityBox.className='tiny';activityBox.style.marginTop='10px';
   const activityButton=document.createElement('button');activityButton.type='button';activityButton.className='btn-light';activityButton.textContent='Lihat aktivitas anggota';activityButton.addEventListener('click',event=>{event.stopPropagation();loadAdminMemberActivity(member.user_id,activityBox);});
   activityBox.appendChild(activityButton);
+  const postsButton=document.createElement('button');postsButton.type='button';postsButton.className='btn-light';postsButton.style.marginTop='6px';postsButton.textContent='Lihat & kelola postingan anggota';postsButton.addEventListener('click',event=>{event.stopPropagation();let postsBox=activityBox.querySelector('[data-admin-member-posts]');if(!postsBox){postsBox=document.createElement('div');postsBox.dataset.adminMemberPosts='true';postsBox.style.marginTop='8px';activityBox.appendChild(postsBox);}loadAdminMemberPosts(member.user_id,postsBox);});activityBox.appendChild(postsButton);
   const hint=document.createElement('div');hint.textContent='Ketuk kartu untuk menutup detail';
   detail.append(account,updated,activityBox,hint);
   const arrow=document.createElement('span');arrow.textContent='Lihat detail ▾';arrow.style.marginLeft='auto';arrow.style.whiteSpace='nowrap';
