@@ -624,8 +624,18 @@ function profilePosts(){
  if(activeProfileTab==='other') return mine.filter(p=>!p.videoUrl&&!p.photoData&&!p.imageUrl);
  return mine;
 }
+async function loadHomeFeedEvents(){
+ if(!kivantaSupabase||!user?.id)return;
+ try{
+  const {data,error}=await kivantaSupabase.from('kivanta_events').select('id,title,description,location,starts_at,created_at,status').eq('status','published').gte('starts_at',new Date().toISOString()).order('starts_at',{ascending:true}).limit(30);
+  if(error)throw error;
+  kvCloudEvents=data||[];
+  renderFeed();
+ }catch(error){console.warn('Acara di Beranda belum dapat dimuat:',error);}
+}
 function renderFeed(){
- document.getElementById('feed').innerHTML=posts.length?posts.map(postCard).join(''):'<div class="mutedbox">Memuat postingan anggota KIVANTA...</div>';
+ const eventCards=(Array.isArray(kvCloudEvents)?kvCloudEvents:[]).filter(ev=>ev.status==='published'&&new Date(ev.starts_at)>=new Date()).map(ev=>`<article class="card section" data-feed-event="${ev.id}"><div class="post-head"><div class="avatar">📅</div><div class="grow"><b>KIVANTA · Acara & Kegiatan</b><div class="tiny">${formatPostTime(ev.created_at||ev.starts_at)} · Acara publik</div></div></div><div class="post-body"><div style="font-weight:700;font-size:18px;margin-bottom:8px">${escapeHTML(ev.title)}</div><div class="tiny">🗓️ ${kvDateLabel(ev.starts_at)}　📍 ${escapeHTML(ev.location||'Lokasi belum ditentukan')}</div><p>${escapeHTML(ev.description||'')}</p></div><div class="post-actions"><button type="button" data-page="events">Lihat detail & daftar acara</button></div></article>`).join('');
+ document.getElementById('feed').innerHTML=(eventCards||'')+(posts.length?posts.map(postCard).join(''):'<div class="mutedbox">Memuat postingan anggota KIVANTA...</div>');
  const videoArea=document.getElementById('videoContent');if(videoArea){const clips=posts.filter(p=>p.videoUrl);videoArea.innerHTML=clips.length?clips.map(p=>`<div class="section"><b>${escapeHTML(p.name||'Anggota KIVANTA')}</b><div class="tiny">${escapeHTML(p.time||'Baru saja')}</div><video controls playsinline preload="metadata" style="width:100%;max-height:420px;background:#101b3c;border-radius:14px;margin-top:8px"><source src="${escapeHTML(p.videoUrl)}" type="${kvPostVideoMime(p.videoName||p.videoPath||p.videoUrl)}">Browser Anda tidak mendukung pemutar video ini.</video><p>${escapeHTML(p.text||'')}</p></div>`).join(''):'<p class="mutedbox">Belum ada video yang tersedia.</p>'; }
  const owner=activeProfileName||user.name;
  const mine=profilePosts();
@@ -2688,8 +2698,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.cancelOwnEvent){cancelOwnCloudEvent(t.dataset.cancelOwnEvent);return;}
 });
 const kvOldShowPage=showPage;
-showPage=function(id){kvOldShowPage(id);if(id==='communities')loadCommunityData();if(id==='events'){if(!kvCloudCommunities.length)loadCommunityData().then(loadEventsData);else loadEventsData();}};
-(async()=>{try{const a=await kvAuthUser();if(a){user.id=a.id;await loadCommunityData();}}catch(e){console.warn('Inisialisasi komunitas:',e);}})();
+showPage=function(id){kvOldShowPage(id);if(id==='communities')loadCommunityData();if(id==='home')loadHomeFeedEvents();if(id==='events'){if(!kvCloudCommunities.length)loadCommunityData().then(loadEventsData);else loadEventsData();}};
+(async()=>{try{const a=await kvAuthUser();if(a){user.id=a.id;await loadCommunityData();if(document.getElementById('home')?.classList.contains('active'))loadHomeFeedEvents();}}catch(e){console.warn('Inisialisasi komunitas:',e);}})();
 
 
 // Navigasi Pesan dari Beranda, menu samping, dan navigasi bawah dipastikan
