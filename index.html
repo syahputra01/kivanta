@@ -2164,20 +2164,27 @@ async function loadServiceMonthlyReport(){
   const {data,error}=await kivantaSupabase.rpc('kivanta_get_service_monthly_report',{p_month:null});
   if(error)throw error;
   if(!data)throw new Error('Laporan kosong.');
-  const labels=[
-   ['Pesanan masuk',data.orders_received],
-   ['Pesanan selesai',data.orders_completed],
-   ['Pesanan dibatalkan',data.orders_cancelled],
-   ['Pengguna pemesan',data.active_customers],
-   ['Mitra terverifikasi yang tersedia saat ini',data.verified_providers_available_now],
-   ['Pengaduan masuk',data.complaints_received],
-   ['Pengaduan selesai',data.complaints_resolved],
-   ['Rata-rata nilai mitra',data.average_provider_rating==null?'Belum ada ulasan':data.average_provider_rating]
-  ];
   box.innerHTML='';
   const heading=document.createElement('b');heading.textContent='Periode '+data.period_start+' sampai '+data.period_end;box.appendChild(heading);
-  labels.forEach(([label,value])=>{const row=document.createElement('p');row.className='tiny';row.textContent=label+': '+(value??0);box.appendChild(row);});
-  const categories=document.createElement('div');categories.className='tiny';categories.textContent='Kategori terbanyak: '+((data.most_used_categories||[]).map(x=>x.service_type+' ('+x.orders+')').join(', ')||'Belum ada pesanan');box.appendChild(categories);
+  const addSection=(title,rows)=>{
+   const h=document.createElement('h3');h.textContent=title;h.style.marginTop='16px';box.appendChild(h);
+   rows.forEach(([label,value])=>{const row=document.createElement('p');row.className='tiny';row.textContent=label+': '+(value??0);box.appendChild(row);});
+  };
+  addSection('Layanan dan Transportasi',[
+   ['Pesanan masuk',data.orders_received],['Pesanan selesai',data.orders_completed],['Pesanan dibatalkan',data.orders_cancelled],
+   ['Pengguna pemesan',data.active_customers],['Mitra terverifikasi yang tersedia saat ini',data.verified_providers_available_now],
+   ['Pengaduan masuk',data.complaints_received],['Pengaduan selesai',data.complaints_resolved],
+   ['Rata-rata nilai mitra',data.average_provider_rating==null?'Belum ada ulasan':data.average_provider_rating]
+  ]);
+  const serviceCategories=document.createElement('p');serviceCategories.className='tiny';serviceCategories.textContent='Kategori layanan terbanyak: '+((data.most_used_categories||[]).map(x=>x.service_type+' ('+x.orders+')').join(', ')||'Belum ada pesanan');box.appendChild(serviceCategories);
+  addSection('Marketplace',[
+   ['Pesanan masuk',data.marketplace_orders_received],['Pesanan selesai',data.marketplace_orders_completed],
+   ['Pesanan dibatalkan',data.marketplace_orders_cancelled],['Pembeli aktif',data.marketplace_active_customers],
+   ['Pembayaran lunas',data.marketplace_payments_paid],['Pembayaran menunggu / bukti diperiksa',data.marketplace_payments_pending],
+   ['Ulasan produk masuk',data.marketplace_reviews_received],
+   ['Rata-rata nilai produk',data.marketplace_average_rating==null?'Belum ada ulasan':data.marketplace_average_rating]
+  ]);
+  const marketplaceCategories=document.createElement('p');marketplaceCategories.className='tiny';marketplaceCategories.textContent='Kategori produk terbanyak: '+((data.marketplace_most_used_categories||[]).map(x=>x.category+' ('+x.orders+')').join(', ')||'Belum ada pesanan');box.appendChild(marketplaceCategories);
  }catch(e){box.textContent='Laporan belum dapat dibuka: '+e.message;}
 }
 async function loadServiceAdminComplaints(){
