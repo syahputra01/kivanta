@@ -3187,38 +3187,53 @@ async function loadAdminPlatformOverview(){
   const {data,error}=await kivantaSupabase.rpc('kivanta_get_admin_platform_overview');
   if(error)throw error;
   if(!data)throw new Error('Ringkasan belum tersedia.');
-  const labels=[
-   ['Total akun pengguna',data.users_total],
-   ['Profil pengguna',data.profiles_total],
-   ['Postingan Beranda',data.posts_total],
-   ['Komentar Beranda',data.post_comments_total],
-   ['Suka Beranda',data.post_likes_total],
-   ['Produk Marketplace',data.products_total],
-   ['Produk aktif',data.products_active],
-   ['Pesanan Marketplace',data.marketplace_orders_total],
-   ['Pesanan Marketplace selesai',data.marketplace_orders_completed],
-   ['Pesanan Marketplace dibatalkan',data.marketplace_orders_cancelled],
-   ['Pesan antar pengguna',data.marketplace_messages_total],
-   ['Komunitas',data.communities_total],
-   ['Keanggotaan komunitas',data.community_members_total],
-   ['Postingan komunitas',data.community_posts_total],
-   ['Acara',data.events_total],
-   ['Peserta acara',data.event_attendees_total],
-   ['Pendaftaran mitra layanan',data.service_partner_applications_total],
-   ['Pesanan Layanan Antar/Transportasi',data.service_orders_total],
-   ['Pesanan layanan selesai',data.service_orders_completed],
-   ['Pesanan layanan dibatalkan',data.service_orders_cancelled],
-   ['Laporan layanan',data.service_complaints_total],
-   ['Laporan layanan belum selesai',data.service_complaints_open],
-   ['Ulasan layanan',data.service_reviews_total],
-   ['Notifikasi tercatat',data.notifications_total]
+  const groups=[
+   ['Anggota & interaksi',[
+    ['Total akun pengguna',data.users_total],['Profil pengguna',data.profiles_total],
+    ['Pengikut anggota',data.follows_total],['Postingan Beranda',data.posts_total],
+    ['Komentar Beranda',data.post_comments_total],['Suka Beranda',data.post_likes_total],
+    ['Postingan tersimpan',data.saved_posts_total]
+   ]],
+   ['Marketplace',[
+    ['Produk Marketplace',data.products_total],['Produk aktif',data.products_active],
+    ['Pesanan total',data.marketplace_orders_total],['Pesanan selesai',data.marketplace_orders_completed],
+    ['Pesanan dibatalkan',data.marketplace_orders_cancelled],['Pesanan masih berjalan',data.marketplace_orders_pending],
+    ['Pengajuan pembayaran',data.payment_submissions_total],['Perubahan status pesanan',data.order_status_changes_total],
+    ['Ulasan produk',data.marketplace_reviews_total],['Catatan komisi',data.commissions_total]
+   ]],
+   ['Pesan',[
+    ['Pesan antar pengguna',data.marketplace_messages_total]
+   ]],
+   ['Komunitas',[
+    ['Komunitas',data.communities_total],['Keanggotaan komunitas',data.community_members_total],
+    ['Postingan komunitas',data.community_posts_total],['Komentar komunitas',data.community_comments_total],
+    ['Reaksi komunitas',data.community_reactions_total],['Riwayat anggota dikeluarkan',data.community_removals_total]
+   ]],
+   ['Acara',[
+    ['Acara',data.events_total],['Peserta acara',data.event_attendees_total]
+   ]],
+   ['Layanan & Transportasi',[
+    ['Pendaftaran mitra',data.service_partner_applications_total],['Pesanan layanan',data.service_orders_total],
+    ['Pesanan selesai',data.service_orders_completed],['Pesanan dibatalkan',data.service_orders_cancelled],
+    ['Penawaran harga mitra',data.service_offers_total],['Pesan pesanan layanan',data.service_order_messages_total],
+    ['Riwayat pesanan layanan',data.service_order_history_total],['Laporan layanan',data.service_complaints_total],
+    ['Riwayat laporan',data.service_complaint_history_total],['Ulasan layanan',data.service_reviews_total]
+   ]],
+   ['Notifikasi',[
+    ['Notifikasi tercatat',data.notifications_total]
+   ]]
   ];
   box.replaceChildren();
-  const heading=document.createElement('b');heading.textContent='Ringkasan aktivitas platform';box.appendChild(heading);
-  const list=document.createElement('div');list.style.display='grid';list.style.gridTemplateColumns='repeat(auto-fit,minmax(190px,1fr))';list.style.gap='8px';list.style.marginTop='10px';
-  labels.forEach(([label,value])=>{const item=document.createElement('div');item.className='card tiny';const name=document.createElement('div');name.textContent=label;const count=document.createElement('b');count.textContent=Number(value||0).toLocaleString('id-ID');count.style.fontSize='1.25rem';item.append(name,count);list.appendChild(item);});
-  box.appendChild(list);
-  const note=document.createElement('p');note.className='tiny';note.textContent='Data agregat dari database. Ini bukan rekaman setiap klik atau aktivitas layar secara langsung.';box.appendChild(note);
+  const heading=document.createElement('b');heading.textContent='Ringkasan seluruh aktivitas KIVANTA';box.appendChild(heading);
+  groups.forEach(([group,items])=>{
+   const section=document.createElement('section');section.style.marginTop='14px';
+   const title=document.createElement('h3');title.textContent=group;section.appendChild(title);
+   const list=document.createElement('div');list.style.display='grid';list.style.gridTemplateColumns='repeat(auto-fit,minmax(170px,1fr))';list.style.gap='8px';
+   items.forEach(([label,value])=>{const item=document.createElement('div');item.className='card tiny';const name=document.createElement('div');name.textContent=label;const count=document.createElement('b');count.textContent=Number(value||0).toLocaleString('id-ID');count.style.fontSize='1.25rem';item.append(name,count);list.appendChild(item);});
+   section.appendChild(list);box.appendChild(section);
+  });
+  const stamp=document.createElement('p');stamp.className='tiny';stamp.textContent='Diperbarui: '+(data.generated_at?new Date(data.generated_at).toLocaleString('id-ID'):'sekarang');box.appendChild(stamp);
+  const note=document.createElement('p');note.className='tiny';note.textContent='Angka di atas adalah ringkasan jumlah data, bukan pemantauan langsung setiap klik. Riwayat tindakan tersedia pada menu riwayat aktivitas.';box.appendChild(note);
  }catch(e){box.textContent='Gagal memuat ringkasan: '+(e.message||e);}
 }
 
