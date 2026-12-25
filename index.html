@@ -2143,9 +2143,9 @@ function editPartnerDetail(){const el=document.getElementById('partnerDetailOver
 function deletePartnerDetail(){const el=document.getElementById('partnerDetailOverlay');if(!el)return;if(!confirm('Hapus data mitra ini dari perangkat?'))return;const kind=el.dataset.kind,createdAt=el.dataset.createdAt;const existing=findPartner(kind,createdAt);if(existing)appendPartnerActivity(existing,'Mitra dihapus','Data mitra dihapus dari daftar tersimpan.');const savedList=readLocal('kv_partner_interest',[]);const list=(Array.isArray(savedList)?savedList:[]).filter(x=>x&&!(x.kind===kind&&(x.createdAt||'')===createdAt));localStorage.setItem('kv_partner_interest',JSON.stringify(list));closePartnerDetail();renderPartnerSaved(kind);toast('Data mitra dihapus dari perangkat ini.');}
 async function checkServiceAdminAccess(){
  try{
-  const {data,error}=await kivantaSupabase.from('kivanta_service_admins').select('admin_role').eq('user_id',user.id).maybeSingle();
+  const {data,error}=await kivantaSupabase.rpc('kivanta_get_current_service_admin_role');
   if(error)throw error;
-  const role=data?.admin_role||null;
+  const role=data||null;
   const panel=document.getElementById('serviceAdminPanel');
   if(panel)panel.hidden=!role;
   const setVisible=(id,visible)=>{const el=document.getElementById(id);if(el)el.hidden=!visible;};
