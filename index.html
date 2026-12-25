@@ -320,6 +320,20 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
    }
   }
  },true);
+ // Penangan masuk cadangan dipasang paling awal agar tetap bekerja bila skrip
+ // fitur lain mengalami gangguan sebelum penangan login utama sempat dipasang.
+ document.addEventListener('submit',function(event){
+  const form=event.target;
+  if(!(form instanceof HTMLFormElement)||form.id!=='loginForm')return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if(typeof runKivantaLogin==='function')runKivantaLogin(form);
+  else{
+   const status=document.getElementById('loginStatus');
+   if(status)status.textContent='Layanan masuk belum siap. Muat ulang halaman lalu coba kembali.';
+   else alert('Layanan masuk belum siap. Muat ulang halaman lalu coba kembali.');
+  }
+ },true);
 })();
  // Koneksi autentikasi KIVANTA melalui Supabase. Kunci publishable aman untuk frontend; jangan pernah menaruh service_role di HTML.
 const KIVANTA_SUPABASE_URL='https://rvwnjkqdmojgbxynapst.supabase.co';
