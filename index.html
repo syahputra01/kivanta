@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fff">
-<title>KIVANTA — Marketplace V5.24.41</title>
+<title>KIVANTA — Marketplace V5.24.42</title>
 <style>
 :root{--blue:#1769ed;--blue2:#2d8cff;--purple:#7028e8;--ink:#101b3c;--muted:#68738e;--line:#e5eaf5;--bg:#f4f6fc;--white:#fff;--shadow:0 8px 28px #263c7310}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer} .app{max-width:1100px;margin:auto;min-height:100vh;background:#f8faff;box-shadow:0 0 40px #25365b0a}
@@ -22,7 +22,7 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
 .drawer-group{font-size:11px;color:#8490a8;font-weight:850;letter-spacing:1px;margin:18px 8px 6px}
 .auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 5px}
 
-.home-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.home-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.home-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.home-shortcuts .tile{min-height:96px;padding:12px}.home-shortcuts .tile .emoji{font-size:25px}.home-shortcuts .tile b{font-size:13px}.home-shortcuts .tile p{font-size:11px}
 .home-video{border:1px solid #e6ebf6;background:#fff;border-radius:17px;overflow:hidden;box-shadow:var(--shadow);text-align:left;padding:0;color:var(--ink)}
 .home-video .post-image{height:145px;border-radius:0;font-size:35px}
 .home-video-info{padding:10px 12px}.home-video-info b{font-size:13px}.home-video-info .tiny{margin-top:3px}
@@ -87,6 +87,15 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
 <div class="card section"><div class="composer"><div class="avatar" id="composerAvatar">A</div><button class="composer-open" data-page="create">Apa yang ingin Anda bagikan?</button><button class="tool" data-page="create">▧</button><button class="tool" data-page="create">☺</button></div></div>
 <div class="title-row"><h2>Beranda</h2><span class="tiny">Untuk Anda ✨</span></div>
 <div id="feed" class="section"></div>
+
+<div class="section" id="homeQuickAccess">
+  <div class="title-row"><h2>Akses cepat</h2><span class="tiny">Fitur utama KIVANTA</span></div>
+  <div class="home-shortcuts">
+    <button class="tile" type="button" data-page="marketplace"><div class="emoji">🛍️</div><b>Marketplace</b><p>Jual beli produk</p></button>
+    <button class="tile" type="button" data-page="delivery"><div class="emoji">📦</div><b>Layanan</b><p>Antar dan kebutuhan</p></button>
+    <button class="tile" type="button" data-page="transport"><div class="emoji">🛵</div><b>Transportasi</b><p>Perjalanan lokal</p></button>
+  </div>
+</div>
 
 <div class="section" id="homeFeaturePanels">
   <div class="title-row"><h2>Video & Pesan</h2><span class="tiny">Jelajahi dan terhubung</span></div>
@@ -289,7 +298,7 @@ main{padding:22px 22px 100px}.page{display:none}.page.active{display:block}.sect
  </div>
 </section>
 </main>
-<nav class="bottom"><button class="active" data-page="home"><b>⌂</b>Beranda</button><button data-page="discover"><b>⌕</b>Temukan</button><button data-page="videos"><b>▶</b>Video</button><button class="plus" data-page="create" aria-label="Buat postingan"><b>＋</b></button><button data-page="messages"><b>✉</b>Pesan</button><button data-page="delivery"><b>📦</b>Layanan</button><button data-page="transport"><b>🛵</b>Transportasi</button></nav>
+<nav class="bottom"><button class="active" data-page="home"><b>⌂</b>Beranda</button><button data-page="messages"><b>✉</b>Pesan</button><button data-page="videos"><b>▶</b>Video</button><button class="plus" data-page="create" aria-label="Buat postingan"><b>＋</b></button><button data-page="delivery"><b>📦</b>Layanan</button><button data-page="transport"><b>🛵</b>Transportasi</button><button data-page="marketplace"><b>🛍️</b>Marketplace</button></nav>
 <div class="toast" id="toast"></div>
 <input id="partnerBackupInput" type="file" accept="application/json,.json" style="display:none" onchange="importPartnerBackup(this.files&&this.files[0]);this.value=''">
 <input id="partnerArchiveImportInput" type="file" accept="application/json,.json" style="display:none" onchange="importPartnerArchive(this.files&&this.files[0],this.dataset.kind);this.value='';this.dataset.kind=''">
