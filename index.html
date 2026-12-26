@@ -1328,10 +1328,10 @@ async function loadConversations(){
   const ids=[...new Set(activeChatRows.map(c=>c.buyer_id===user.id?c.seller_id:c.buyer_id))];
   const productIds=[...new Set(activeChatRows.map(c=>c.product_id).filter(Boolean))];
   const [profiles,products]=await Promise.all([
-   ids.length?kivantaSupabase.from('profiles').select('id,full_name,username').in('id',ids):Promise.resolve({data:[]}),
+   ids.length?kivantaSupabase.from('profiles').select('id,full_name,username,account_deleted_at').in('id',ids):Promise.resolve({data:[]}),
    productIds.length?kivantaSupabase.from('kivanta_products').select('id,title').in('id',productIds):Promise.resolve({data:[]})
   ]);
-  const names={};(profiles.data||[]).forEach(p=>names[p.id]=p.full_name||p.username||'Anggota KIVANTA');
+  const names={};(profiles.data||[]).forEach(p=>names[p.id]=p.account_deleted_at?'Akun telah dihapus':(p.full_name||p.username||'Anggota KIVANTA'));
   const titles={};(products.data||[]).forEach(p=>titles[p.id]=p.title);
   const q=(document.getElementById('messageSearch')?.value||'').toLowerCase().trim();
   const filtered=activeChatRows.filter(c=>{
@@ -1414,7 +1414,11 @@ async function renderChatHistory(){
  try{
   const {data,error}=await kivantaSupabase.from('kivanta_messages').select('id,sender_id,body,created_at').eq('conversation_id',activeChatId).order('created_at',{ascending:true}).limit(200);
   if(error)throw error;
-  box.innerHTML=(data||[]).map(m=>`<div style="display:flex;justify-content:${m.sender_id===user.id?'flex-end':'flex-start'};margin:8px 0"><div style="max-width:85%;padding:10px 13px;border-radius:15px;background:${m.sender_id===user.id?'#e8f0ff':'#f1f4fa'}"><div>${escapeHTML(m.body)}</div><div class="tiny" style="text-align:right;margin-top:4px">${new Date(m.created_at).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'})}</div></div></div>`).join('')||'<div class="tiny">Belum ada pesan. Silakan mulai percakapan.</div>';
+  const senderIds=[...new Set((data||[]).map(m=>m.sender_id).filter(Boolean))];
+  const {data:profiles,error:profileError}=senderIds.length?await kivantaSupabase.from('profiles').select('id,full_name,username,account_deleted_at').in('id',senderIds):{data:[],error:null};
+  if(profileError)throw profileError;
+  const senderNames={};(profiles||[]).forEach(p=>senderNames[p.id]=p.account_deleted_at?'Akun telah dihapus':(p.full_name||p.username||'Anggota KIVANTA'));
+  box.innerHTML=(data||[]).map(m=>{const mine=m.sender_id===user.id;const sender=senderNames[m.sender_id]||'Anggota KIVANTA';return `<div style="display:flex;justify-content:${mine?'flex-end':'flex-start'};margin:8px 0"><div style="max-width:85%;padding:10px 13px;border-radius:15px;background:${mine?'#e8f0ff':'#f1f4fa'}"><div class="tiny" style="font-weight:600;margin-bottom:4px">${escapeHTML(sender)}</div><div>${escapeHTML(m.body)}</div><div class="tiny" style="text-align:right;margin-top:4px">${new Date(m.created_at).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'})}</div></div></div>`;}).join('')||'<div class="tiny">Belum ada pesan. Silakan mulai percakapan.</div>';
   box.scrollTop=box.scrollHeight;
  }catch(err){console.error(err);box.innerHTML='<div class="tiny">Pesan gagal dimuat: '+escapeHTML(err.message||'Periksa koneksi.')+'</div>';}
 }
